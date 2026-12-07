@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><title>Kivi's Blog</title><link rel="manifest" href="/manifest.json"><meta name="application-name" content="Kivi&#039;s Blog"><meta name="msapplication-TileImage" content="/about/github.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kivi&#039;s Blog"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="通过log、follow、blame与bisect观察历史，再阅读垃圾回收、历史改写与统计工具。已删除文件仍可按路径查历史，引用记录与永久历史备份不同。"><meta property="og:type" content="blog"><meta property="og:title" content="Git历史排查与仓库维护"><meta property="og:url" content="https://kivihub.github.io/2018/01/18/Git%E5%8E%86%E5%8F%B2%E6%8E%92%E6%9F%A5%E4%B8%8E%E4%BB%93%E5%BA%93%E7%BB%B4%E6%8A%A4/"><meta property="og:site_name" content="Kivi&#039;s Blog"><meta property="og:description" content="通过log、follow、blame与bisect观察历史，再阅读垃圾回收、历史改写与统计工具。已删除文件仍可按路径查历史，引用记录与永久历史备份不同。"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="https://kivihub.github.io/thumbnail/Git%E5%8E%86%E5%8F%B2%E6%8E%92%E6%9F%A5%E4%B8%8E%E4%BB%93%E5%BA%93%E7%BB%B4%E6%8A%A4/1240-20210115033215551.png"><meta property="article:published_time" content="2018-01-18T14:40:00.000Z"><meta property="article:modified_time" content="2026-12-07T10:18:54.940Z"><meta property="article:author" content="Kivi"><meta property="article:tag" content="Blog"><meta property="twitter:card" content="summary"><meta property="twitter:image:src" content="https://kivihub.github.io/thumbnail/Git%E5%8E%86%E5%8F%B2%E6%8E%92%E6%9F%A5%E4%B8%8E%E4%BB%93%E5%BA%93%E7%BB%B4%E6%8A%A4/1240-20210115033215551.png"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://kivihub.github.io/2018/01/18/Git%E5%8E%86%E5%8F%B2%E6%8E%92%E6%9F%A5%E4%B8%8E%E4%BB%93%E5%BA%93%E7%BB%B4%E6%8A%A4/"},"headline":"Git历史排查与仓库维护","image":["https://kivihub.github.io/thumbnail/Git%E5%8E%86%E5%8F%B2%E6%8E%92%E6%9F%A5%E4%B8%8E%E4%BB%93%E5%BA%93%E7%BB%B4%E6%8A%A4/1240-20210115033215551.png"],"datePublished":"2018-01-18T14:40:00.000Z","dateModified":"2026-12-07T10:18:54.940Z","author":{"@type":"Person","name":"Kivi"},"publisher":{"@type":"Organization","name":"Kivi's Blog","logo":{"@type":"ImageObject"}},"description":"通过log、follow、blame与bisect观察历史，再阅读垃圾回收、历史改写与统计工具。已删除文件仍可按路径查历史，引用记录与永久历史备份不同。"}</script><link rel="canonical" href="https://kivihub.github.io/2018/01/18/Git%E5%8E%86%E5%8F%B2%E6%8E%92%E6%9F%A5%E4%B8%8E%E4%BB%93%E5%BA%93%E7%BB%B4%E6%8A%A4/"><link rel="icon" href="/about/github.png"><link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.0.0/css/all.css"><link data-pjax rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.7.0/styles/atom-one-light.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;600&amp;family=Source+Code+Pro"><link data-pjax rel="stylesheet" href="/css/default.css"><style>body>.footer,body>.navbar,body>.section{opacity:0}</style><!--!--><script src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" defer></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/css/lightgallery.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/css/justifiedGallery.min.css"><!--!--><style>.pace{-webkit-pointer-events:none;pointer-events:none;-webkit-user-select:none;-moz-user-select:none;user-select:none}.pace-inactive{display:none}.pace .pace-progress{background:#3273dc;position:fixed;z-index:2000;top:0;right:100%;width:100%;height:2px}</style><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><script>var _hmt = _hmt || [];
+        (function() {
+            var hm = document.createElement("script");
+            hm.src = "//hm.baidu.com/hm.js?18875f49bd2f905d572a26a7796c193b";
+            var s = document.getElementsByTagName("script")[0];
+            s.parentNode.insertBefore(hm, s);
+        })();</script><script src="https://www.googletagmanager.com/gtag/js?id=G-H16FQ6QJL5" async></script><script>window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+    
+        gtag('config', 'G-H16FQ6QJL5');</script><!-- hexo injector head_end start --><script>
+  (function () {
+      function switchTab() {
+          if (!location.hash) {
+            return;
+          }
+
+          const id = '#' + CSS.escape(location.hash.substring(1));
+          const $tabMenu = document.querySelector(`.tabs a[href="${id}"]`);
+          if (!$tabMenu) {
+            return;
+          }
+
+          const $tabMenuContainer = $tabMenu.parentElement.parentElement;
+          Array.from($tabMenuContainer.children).forEach($menu => $menu.classList.remove('is-active'));
+          Array.from($tabMenuContainer.querySelectorAll('a'))
+              .map($menu => document.getElementById($menu.getAttribute("href").substring(1)))
+              .forEach($content => $content.classList.add('is-hidden'));
+
+          if ($tabMenu) {
+              $tabMenu.parentElement.classList.add('is-active');
+          }
+          const $activeTab = document.querySelector(id);
+          if ($activeTab) {
+              $activeTab.classList.remove('is-hidden');
+          }
+      }
+      switchTab();
+      window.addEventListener('hashchange', switchTab, false);
+  })();
+  </script><!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head><body class="is-2-column"><nav class="navbar navbar-main"><div class="container navbar-container"><div class="navbar-brand justify-content-center"><a class="navbar-item navbar-logo" href="/">Kivi&#039;s Blog</a></div><div class="navbar-menu"><div class="navbar-start"><a class="navbar-item" href="/">首页</a><a class="navbar-item" href="/categories">分类</a><a class="navbar-item" href="/catalog">目录</a><a class="navbar-item" href="/about">留言板</a></div><div class="navbar-end"><a class="navbar-item" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a><a class="navbar-item is-hidden-tablet catalogue" title="目录" href="javascript:;"><i class="fas fa-list-ul"></i></a><a class="navbar-item search" title="搜索" href="javascript:;"><i class="fas fa-search"></i></a></div></div></div></nav><section class="section"><div class="container"><div class="columns"><div class="column order-2 column-main is-8-tablet is-8-desktop is-8-widescreen"><div class="card"><article class="card-content article" role="article"><div class="article-meta is-size-7 is-uppercase level is-mobile"><div class="level-left"><span class="level-item"><time dateTime="2018-01-18T14:40:00.000Z" title="1/18/2018, 10:40:00 PM">2018-01-18</time>发表</span><span class="level-item"><a class="link-muted" href="/categories/%E7%A0%94%E5%8F%91%E5%B7%A5%E5%85%B7/">研发工具</a><span> / </span><a class="link-muted" href="/categories/%E7%A0%94%E5%8F%91%E5%B7%A5%E5%85%B7/Git/">Git</a></span><span class="level-item">6 分钟读完 (大约896个字)</span><span class="level-item" id="busuanzi_container_page_pv"><span id="busuanzi_value_page_pv">0</span>次访问</span></div></div><h1 class="title is-3 is-size-4-mobile">Git历史排查与仓库维护</h1><div class="content"><!-- date: 2018.01.18 22:40 -->
+
+<p>通过log、follow、blame与bisect观察历史，再阅读垃圾回收、历史改写与统计工具。已删除文件仍可按路径查历史，引用记录与永久历史备份不同。</p>
+<p><a id="source-6-1"></a></p>
+<span id="more"></span>
+
+<h2 id="1-查看文件变更"><a href="#1-查看文件变更" class="headerlink" title="1 查看文件变更"></a>1 查看文件变更</h2><p>原记录日期：2018.07.17 09:24。</p>
+<h3 id="1-1-查看文件每行修改人"><a href="#1-1-查看文件每行修改人" class="headerlink" title="1.1 查看文件每行修改人"></a>1.1 查看文件每行修改人</h3><blockquote>
+<p>当文件中的某行被别人修改后，可通过该命令查看</p>
+</blockquote>
+<p><code>git blame file</code></p>
+<h3 id="1-2-查看文件变更记录"><a href="#1-2-查看文件变更记录" class="headerlink" title="1.2 查看文件变更记录"></a>1.2 查看文件变更记录</h3><!-- date: 2019.05.08 14:08 -->
+
+<h4 id="1-2-1-git-log"><a href="#1-2-1-git-log" class="headerlink" title="1.2.1 git log"></a>1.2.1 git log</h4><figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">git log --all -- file/directory</span><br><span class="line">git log --graph --all -- file/directory</span><br></pre></td></tr></table></figure>
+
+<p>注意：文件已删除也可以用git log – 路径查看历史，–区分修订与路径，无需重建文件。最好加上<code>--all</code>选项来显示所有分支的修改历史；否则只会显示当前分支的修改，可能会因缺少相应信息导致难以理解。</p>
+<p><img src="/2018/01/18/Git%E5%8E%86%E5%8F%B2%E6%8E%92%E6%9F%A5%E4%B8%8E%E4%BB%93%E5%BA%93%E7%BB%B4%E6%8A%A4/pic/1240-20210115033215551.png" alt="查看工作区不存在的文件报错"></p>
+<h4 id="1-2-2-git-log-–follow"><a href="#1-2-2-git-log-–follow" class="headerlink" title="1.2.2 git log –follow"></a>1.2.2 git log –follow</h4><blockquote>
+<p>针对有过rename操作的文件，需要增加–follow才会返回rename前的历史</p>
+</blockquote>
+<h5 id="1-2-2-1-命令解释"><a href="#1-2-2-1-命令解释" class="headerlink" title="1.2.2.1 命令解释"></a>1.2.2.1 命令解释</h5><blockquote>
+<p><code>git help log</code>中这样解释–follow参数<br>–follow:<br>    Continue listing the history of a file beyond renames (<strong>works only for a single file</strong>).</p>
+<p><code>--follow</code>参数只针对文件有效，对目录无效。Git不会跟踪目录的rename操作。</p>
+</blockquote>
+<h5 id="1-2-2-2-案例"><a href="#1-2-2-2-案例" class="headerlink" title="1.2.2.2 案例"></a>1.2.2.2 案例</h5><figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">git log A.txt   # 显示红色区域的提交</span><br><span class="line">git log --follow A.txt  # 显示蓝色区域的提交</span><br></pre></td></tr></table></figure>
+
+<p><strong>案例一</strong></p>
+<p><img src="/2018/01/18/Git%E5%8E%86%E5%8F%B2%E6%8E%92%E6%9F%A5%E4%B8%8E%E4%BB%93%E5%BA%93%E7%BB%B4%E6%8A%A4/pic/1240-20210115033256975.png" alt="git提交记录图1"></p>
+<p><strong>案例二</strong></p>
+<p><img src="/2018/01/18/Git%E5%8E%86%E5%8F%B2%E6%8E%92%E6%9F%A5%E4%B8%8E%E4%BB%93%E5%BA%93%E7%BB%B4%E6%8A%A4/pic/1240-20210115033257002.png" alt="git提交记录图2"></p>
+<p><strong>案例三</strong></p>
+<p><img src="/2018/01/18/Git%E5%8E%86%E5%8F%B2%E6%8E%92%E6%9F%A5%E4%B8%8E%E4%BB%93%E5%BA%93%E7%BB%B4%E6%8A%A4/pic/1240-20210115033256995.png" alt="git提交记录图3"></p>
+<p><a id="source-25-9"></a></p>
+<h2 id="2-垃圾回收"><a href="#2-垃圾回收" class="headerlink" title="2 垃圾回收"></a>2 垃圾回收</h2><p>原记录日期：2018.01.18 22:40。</p>
+<h3 id="2-1-垃圾回收"><a href="#2-1-垃圾回收" class="headerlink" title="2.1 垃圾回收"></a>2.1 垃圾回收</h3><p><code>git gc</code>垃圾回收命令用于压缩或删除数据，节省磁盘空间。</p>
+<ul>
+<li>将松散对象进行打包存入packfile。</li>
+<li>按可达性、reflog和保留策略清理可删除对象；并非只看有没有commit直接引用，时间也不是固定数月。</li>
+</ul>
+<p><a id="source-41-5"></a></p>
+<h2 id="3-git-filter-branch"><a href="#3-git-filter-branch" class="headerlink" title="3 git filter-branch"></a>3 git filter-branch</h2><p>原记录日期：2018.03.04 15:30。</p>
+<h3 id="3-1-git-filter-branch"><a href="#3-1-git-filter-branch" class="headerlink" title="3.1 git filter-branch"></a>3.1 git filter-branch</h3><ul>
+<li>作用：遍历所有commit，并对每个提交执行某个指令操作。</li>
+<li>场景：1）仓库要开源，遍历所有提交去除掉敏感信息；2）手误提交了一个大文件，需要从仓库里删除。</li>
+</ul>
+<p><a id="source-41-10"></a></p>
+<h2 id="4-Git调试"><a href="#4-Git调试" class="headerlink" title="4 Git调试"></a>4 Git调试</h2><p>原记录日期：2018.03.04 15:30。</p>
+<h3 id="4-1-Git调试"><a href="#4-1-Git调试" class="headerlink" title="4.1 Git调试"></a>4.1 Git调试</h3><h4 id="4-1-1-文件标注"><a href="#4-1-1-文件标注" class="headerlink" title="4.1.1 文件标注"></a>4.1.1 文件标注</h4><p>可使用<code>git blame</code>来标注文件，查看文件中某一行是谁在哪一天修改的。其实该命令从名称可以看出来，就是出事后来问责的：）。</p>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">git blame -L &lt;range&gt; filename</span><br><span class="line"><span class="meta prompt_"># </span><span class="language-bash">若指定12行到20行，则range可表示为12,20或12,+9，此外还支持正则表达式</span></span><br></pre></td></tr></table></figure>
+
+<h4 id="4-1-2-二分查找"><a href="#4-1-2-二分查找" class="headerlink" title="4.1.2 二分查找"></a>4.1.2 二分查找</h4><p>git通过二分查找为在大量提交中找出引发系统错误的提交提供了高效的解决方案。</p>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">git bisect start &lt;bad&gt; &lt;good&gt;</span><br><span class="line">指定问题区间，等同于以下三条命令</span><br><span class="line">1. git bisect start</span><br><span class="line">2. git bisect bad &lt;bad&gt;</span><br><span class="line">3. git bisect good &lt;good&gt;</span><br><span class="line"></span><br><span class="line">git bisect bad    # 标注当前为bad</span><br><span class="line">git bisect good   # 标注当前为good</span><br></pre></td></tr></table></figure>
+
+<p><a id="source-41-12"></a></p>
+<h2 id="5-Git分析工具"><a href="#5-Git分析工具" class="headerlink" title="5 Git分析工具"></a>5 Git分析工具</h2><p>原记录日期：2018.03.04 15:30。</p>
+<h3 id="5-1-Git分析工具"><a href="#5-1-Git分析工具" class="headerlink" title="5.1 Git分析工具"></a>5.1 Git分析工具</h3><p>1、<a target="_blank" rel="noopener" href="https://gource.io/">Gource</a> - Git提交可视化</p>
+<p>2、<a target="_blank" rel="noopener" href="https://github.com/hoxu/gitstats">gitstats</a> - Git仓库分析，如提交时间分析、提交人分析、趋势，<a target="_blank" rel="noopener" href="https://shenxianpeng.github.io/2019/12/git-stats/">使用说明</a>。</p>
+<h2 id="6-参考资料"><a href="#6-参考资料" class="headerlink" title="6 参考资料"></a>6 参考资料</h2><ol>
+<li><a target="_blank" rel="noopener" href="https://stackoverflow.com/questions/38870925/is-there-a-trick-to-git-log-follow-a-directory-which-has-been-renamed">Is there a trick to git log –follow a directory which has been renamed? - Stack Overflow</a></li>
+<li><a target="_blank" rel="noopener" href="https://makandracards.com/makandra/498904-how-to-git-log-with-renamed-files">How to git log with renamed files - makandra dev</a></li>
+<li><a target="_blank" rel="noopener" href="https://git-scm.com/docs/git-log">git log</a></li>
+<li><a target="_blank" rel="noopener" href="https://git-scm.com/docs/git-gc">git gc</a></li>
+</ol>
+</div><!--!--></article></div><!--!--><nav class="post-navigation mt-4 level is-mobile"><div class="level-start"><a class="article-nav-prev level level-item link-muted" href="/2018/02/04/Git%E6%92%A4%E9%94%80%E4%B8%8E%E5%8E%86%E5%8F%B2%E6%81%A2%E5%A4%8D%EF%BC%9Areset%E3%80%81revert%E5%92%8Creflog/"><i class="level-item fas fa-chevron-left"></i><span class="level-item">Git撤销与历史恢复：reset、revert和reflog</span></a></div><div class="level-end"><a class="article-nav-next level level-item link-muted" href="/2018/01/18/Git%E5%AF%B9%E8%B1%A1%E4%B8%8E%E5%BC%95%E7%94%A8%EF%BC%9A%E5%86%85%E5%AE%B9%E5%AF%BB%E5%9D%80%E3%80%81%E6%8F%90%E4%BA%A4%E5%9B%BE%E5%92%8C%E6%A0%87%E7%AD%BE/"><span class="level-item">Git对象与引用：内容寻址、提交图和标签</span><i class="level-item fas fa-chevron-right"></i></a></div></nav><div class="card" id="comments"><div class="card-content"><h3 class="title is-5">评论</h3><script src="https://giscus.app/client.js" repo="kivihub/kivihub-blog" data-repo="kivihub/kivihub-blog" data-repo-id="MDEwOlJlcG9zaXRvcnkzMjk3MjM2NDk=" data-category-id="DIC_kwDOE6cvAc4CmtLD" data-category="Announcements" data-mapping="pathname" data-strict="0" data-reactions-enabled="0" data-emit-metadata="0" data-input-position="top" data-theme="noborder_light" data-lang="zh-CN" data-loading="lazy" crossorigin="anonymous" async></script></div></div></div><div class="column column-left is-4-tablet is-4-desktop is-4-widescreen  order-1 is-sticky"><div class="card widget" id="toc" data-type="toc"><div class="card-content"><div class="menu"><h3 class="menu-label">目录</h3><ul class="menu-list"><li><a class="level is-mobile" href="#1-查看文件变更"><span class="level-left"><span class="level-item">1 查看文件变更</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-1-查看文件每行修改人"><span class="level-left"><span class="level-item">1.1 查看文件每行修改人</span></span></a></li><li><a class="level is-mobile" href="#1-2-查看文件变更记录"><span class="level-left"><span class="level-item">1.2 查看文件变更记录</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-2-1-git-log"><span class="level-left"><span class="level-item">1.2.1 git log</span></span></a></li><li><a class="level is-mobile" href="#1-2-2-git-log-–follow"><span class="level-left"><span class="level-item">1.2.2 git log –follow</span></span></a></li></ul></li></ul></li><li><a class="level is-mobile" href="#2-垃圾回收"><span class="level-left"><span class="level-item">2 垃圾回收</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#2-1-垃圾回收"><span class="level-left"><span class="level-item">2.1 垃圾回收</span></span></a></li></ul></li><li><a class="level is-mobile" href="#3-git-filter-branch"><span class="level-left"><span class="level-item">3 git filter-branch</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#3-1-git-filter-branch"><span class="level-left"><span class="level-item">3.1 git filter-branch</span></span></a></li></ul></li><li><a class="level is-mobile" href="#4-Git调试"><span class="level-left"><span class="level-item">4 Git调试</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#4-1-Git调试"><span class="level-left"><span class="level-item">4.1 Git调试</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#4-1-1-文件标注"><span class="level-left"><span class="level-item">4.1.1 文件标注</span></span></a></li><li><a class="level is-mobile" href="#4-1-2-二分查找"><span class="level-left"><span class="level-item">4.1.2 二分查找</span></span></a></li></ul></li></ul></li><li><a class="level is-mobile" href="#5-Git分析工具"><span class="level-left"><span class="level-item">5 Git分析工具</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#5-1-Git分析工具"><span class="level-left"><span class="level-item">5.1 Git分析工具</span></span></a></li></ul></li><li><a class="level is-mobile" href="#6-参考资料"><span class="level-left"><span class="level-item">6 参考资料</span></span></a></li></ul></div></div><script src="/js/toc.js" defer></script></div></div><!--!--></div></div></section><footer class="footer"><div class="container"><div class="level"><div class="level-start"><a class="footer-logo is-block mb-2" href="/">Kivi&#039;s Blog</a><p class="is-size-7"><span>&copy; 2026 Kivi</span>  Powered by <a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> &amp; <a href="https://github.com/ppoffice/hexo-theme-icarus" target="_blank" rel="noopener">Icarus</a><br><span id="busuanzi_container_site_uv">共<span id="busuanzi_value_site_uv">0</span>个访客</span></p><p class="is-size-7">非学无以广才，非志无以成学</p></div><div class="level-end"><div class="field has-addons"><p class="control"><a class="button is-transparent is-large" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a></p></div></div></div></div></footer><script src="https://cdn.jsdelivr.net/npm/jquery@3.3.1/dist/jquery.min.js"></script><script src="https://cdn.jsdelivr.net/npm/moment@2.22.2/min/moment-with-locales.min.js"></script><script src="https://cdn.jsdelivr.net/npm/clipboard@2.0.4/dist/clipboard.min.js" defer></script><script>moment.locale("zh-cn");</script><script>var IcarusThemeSettings = {
+            article: {
+                highlight: {
+                    clipboard: true,
+                    fold: 'unfolded'
+                }
+            }
+        };</script><script data-pjax src="/js/column.js"></script><script src="/js/animation.js"></script><a id="back-to-top" title="回到顶端" href="javascript:;"><i class="fas fa-chevron-up"></i></a><script data-pjax src="/js/back_to_top.js" defer></script><!--!--><script src="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/js/lightgallery.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/js/jquery.justifiedGallery.min.js" defer></script><script>window.addEventListener("load", () => {
+            if (typeof $.fn.lightGallery === 'function') {
+                $('.article').lightGallery({ selector: '.gallery-item' });
+            }
+            if (typeof $.fn.justifiedGallery === 'function') {
+                if ($('.justified-gallery > p > .gallery-item').length) {
+                    $('.justified-gallery > p > .gallery-item').unwrap();
+                }
+                $('.justified-gallery').justifiedGallery();
+            }
+        });</script><script src="https://cdn.jsdelivr.net/npm/pjax@0.2.8/pjax.min.js"></script><script src="/js/pjax.js"></script><!--!--><!--!--><!--!--><script data-pjax src="/js/main.js" defer></script><div class="searchbox"><div class="searchbox-container"><div class="searchbox-header"><div class="searchbox-input-container"><input class="searchbox-input" type="text" placeholder="想要查找什么..."></div><a class="searchbox-close" href="javascript:;">×</a></div><div class="searchbox-body"></div></div></div><script data-pjax src="/js/insight.js" defer></script><script data-pjax>document.addEventListener('DOMContentLoaded', function () {
+            loadInsight({"contentUrl":"/content.json"}, {"hint":"想要查找什么...","untitled":"(无标题)","posts":"文章","pages":"页面","categories":"分类","tags":"标签"});
+        });</script></body></html>

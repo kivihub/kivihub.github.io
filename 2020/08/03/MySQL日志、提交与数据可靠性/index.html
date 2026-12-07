@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><title>Kivi's Blog</title><link rel="manifest" href="/manifest.json"><meta name="application-name" content="Kivi&#039;s Blog"><meta name="msapplication-TileImage" content="/about/github.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kivi&#039;s Blog"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="区分数据页完整性、redo日志恢复、binlog和复制，以及引擎与binlog的提交协调。事务持久性还受刷盘配置和存储可靠性影响，不能把所有故障都概括为重启后必然不丢数据。 1 前置问题"><meta property="og:type" content="blog"><meta property="og:title" content="MySQL日志、提交与数据可靠性"><meta property="og:url" content="https://kivihub.github.io/2020/08/03/MySQL%E6%97%A5%E5%BF%97%E3%80%81%E6%8F%90%E4%BA%A4%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%8F%AF%E9%9D%A0%E6%80%A7/"><meta property="og:site_name" content="Kivi&#039;s Blog"><meta property="og:description" content="区分数据页完整性、redo日志恢复、binlog和复制，以及引擎与binlog的提交协调。事务持久性还受刷盘配置和存储可靠性影响，不能把所有故障都概括为重启后必然不丢数据。 1 前置问题"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="https://kivihub.github.io/img/og_image.png"><meta property="article:published_time" content="2020-08-03T13:38:00.000Z"><meta property="article:modified_time" content="2026-12-07T10:18:53.763Z"><meta property="article:author" content="Kivi"><meta property="article:tag" content="Blog"><meta property="twitter:card" content="summary"><meta property="twitter:image:src" content="https://kivihub.github.io/img/og_image.png"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://kivihub.github.io/2020/08/03/MySQL%E6%97%A5%E5%BF%97%E3%80%81%E6%8F%90%E4%BA%A4%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%8F%AF%E9%9D%A0%E6%80%A7/"},"headline":"MySQL日志、提交与数据可靠性","image":["https://kivihub.github.io/img/og_image.png"],"datePublished":"2020-08-03T13:38:00.000Z","dateModified":"2026-12-07T10:18:53.763Z","author":{"@type":"Person","name":"Kivi"},"publisher":{"@type":"Organization","name":"Kivi's Blog","logo":{"@type":"ImageObject"}},"description":"区分数据页完整性、redo日志恢复、binlog和复制，以及引擎与binlog的提交协调。事务持久性还受刷盘配置和存储可靠性影响，不能把所有故障都概括为重启后必然不丢数据。 1 前置问题"}</script><link rel="canonical" href="https://kivihub.github.io/2020/08/03/MySQL%E6%97%A5%E5%BF%97%E3%80%81%E6%8F%90%E4%BA%A4%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%8F%AF%E9%9D%A0%E6%80%A7/"><link rel="icon" href="/about/github.png"><link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.0.0/css/all.css"><link data-pjax rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.7.0/styles/atom-one-light.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;600&amp;family=Source+Code+Pro"><link data-pjax rel="stylesheet" href="/css/default.css"><style>body>.footer,body>.navbar,body>.section{opacity:0}</style><!--!--><script src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" defer></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/css/lightgallery.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/css/justifiedGallery.min.css"><!--!--><style>.pace{-webkit-pointer-events:none;pointer-events:none;-webkit-user-select:none;-moz-user-select:none;user-select:none}.pace-inactive{display:none}.pace .pace-progress{background:#3273dc;position:fixed;z-index:2000;top:0;right:100%;width:100%;height:2px}</style><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><script>var _hmt = _hmt || [];
+        (function() {
+            var hm = document.createElement("script");
+            hm.src = "//hm.baidu.com/hm.js?18875f49bd2f905d572a26a7796c193b";
+            var s = document.getElementsByTagName("script")[0];
+            s.parentNode.insertBefore(hm, s);
+        })();</script><script src="https://www.googletagmanager.com/gtag/js?id=G-H16FQ6QJL5" async></script><script>window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+    
+        gtag('config', 'G-H16FQ6QJL5');</script><!-- hexo injector head_end start --><script>
+  (function () {
+      function switchTab() {
+          if (!location.hash) {
+            return;
+          }
+
+          const id = '#' + CSS.escape(location.hash.substring(1));
+          const $tabMenu = document.querySelector(`.tabs a[href="${id}"]`);
+          if (!$tabMenu) {
+            return;
+          }
+
+          const $tabMenuContainer = $tabMenu.parentElement.parentElement;
+          Array.from($tabMenuContainer.children).forEach($menu => $menu.classList.remove('is-active'));
+          Array.from($tabMenuContainer.querySelectorAll('a'))
+              .map($menu => document.getElementById($menu.getAttribute("href").substring(1)))
+              .forEach($content => $content.classList.add('is-hidden'));
+
+          if ($tabMenu) {
+              $tabMenu.parentElement.classList.add('is-active');
+          }
+          const $activeTab = document.querySelector(id);
+          if ($activeTab) {
+              $activeTab.classList.remove('is-hidden');
+          }
+      }
+      switchTab();
+      window.addEventListener('hashchange', switchTab, false);
+  })();
+  </script><!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head><body class="is-2-column"><nav class="navbar navbar-main"><div class="container navbar-container"><div class="navbar-brand justify-content-center"><a class="navbar-item navbar-logo" href="/">Kivi&#039;s Blog</a></div><div class="navbar-menu"><div class="navbar-start"><a class="navbar-item" href="/">首页</a><a class="navbar-item" href="/categories">分类</a><a class="navbar-item" href="/catalog">目录</a><a class="navbar-item" href="/about">留言板</a></div><div class="navbar-end"><a class="navbar-item" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a><a class="navbar-item is-hidden-tablet catalogue" title="目录" href="javascript:;"><i class="fas fa-list-ul"></i></a><a class="navbar-item search" title="搜索" href="javascript:;"><i class="fas fa-search"></i></a></div></div></div></nav><section class="section"><div class="container"><div class="columns"><div class="column order-2 column-main is-8-tablet is-8-desktop is-8-widescreen"><div class="card"><article class="card-content article" role="article"><div class="article-meta is-size-7 is-uppercase level is-mobile"><div class="level-left"><span class="level-item"><time dateTime="2020-08-03T13:38:00.000Z" title="8/3/2020, 9:38:00 PM">2020-08-03</time>发表</span><span class="level-item"><a class="link-muted" href="/categories/%E6%95%B0%E6%8D%AE%E5%BA%93%E4%B8%8E%E5%88%86%E5%B8%83%E5%BC%8F/">数据库与分布式</a><span> / </span><a class="link-muted" href="/categories/%E6%95%B0%E6%8D%AE%E5%BA%93%E4%B8%8E%E5%88%86%E5%B8%83%E5%BC%8F/MySQL/">MySQL</a></span><span class="level-item">7 分钟读完 (大约1115个字)</span><span class="level-item" id="busuanzi_container_page_pv"><span id="busuanzi_value_page_pv">0</span>次访问</span></div></div><h1 class="title is-3 is-size-4-mobile">MySQL日志、提交与数据可靠性</h1><div class="content"><!-- date: 2020.08.03 21:38 -->
+
+<p>区分数据页完整性、redo日志恢复、binlog和复制，以及引擎与binlog的提交协调。事务持久性还受刷盘配置和存储可靠性影响，不能把所有故障都概括为重启后必然不丢数据。</p>
+<h2 id="1-前置问题"><a href="#1-前置问题" class="headerlink" title="1 前置问题"></a>1 前置问题</h2><span id="more"></span>
+
+<ol>
+<li>binlog, redolog区别</li>
+</ol>
+<h2 id="2-InnoDB实现原子级的持久性"><a href="#2-InnoDB实现原子级的持久性" class="headerlink" title="2 InnoDB实现原子级的持久性"></a>2 InnoDB实现原子级的持久性</h2><h3 id="2-1-直接把buffer中的修改页写到磁盘的挑战"><a href="#2-1-直接把buffer中的修改页写到磁盘的挑战" class="headerlink" title="2.1 直接把buffer中的修改页写到磁盘的挑战"></a>2.1 直接把buffer中的修改页写到磁盘的挑战</h3><p>1）如何保证Mysql底层数据页的完整性</p>
+<p>首先写磁盘操作的非原子性，事务提交后，直接把buffer中的修改页写入磁盘，如果此过程中数据库宕机，则可能导致事务写入不完整，且重启后无法恢复；</p>
+<p>2）如何避免频繁写Mysql数据页导致性能下降</p>
+<p>随机写盘的IO效率低和响应时间长。因为数据库数据按B+数的结构存储，其数据必然是不连续的；持久化操作必然是非顺序写，IO的操作必然导致客户端响应时间变大；</p>
+<h3 id="2-2-Innodb的解决方案——redo-log"><a href="#2-2-Innodb的解决方案——redo-log" class="headerlink" title="2.2 Innodb的解决方案——redo log"></a>2.2 Innodb的解决方案——redo log</h3><p>1）<code>double write</code>来避免<code>partial page write</code>，保证页完整性。</p>
+<p>双写的原则是任何时候不破坏页的完整性。BufferPoll中的脏页会先把他保存到其他地方，保存成功后再去覆盖原有位置的页。这样无论何时都有一个完整的数据页。</p>
+<p>2）通过顺序redo日志减少脏页同步刷盘</p>
+<p>redo log是Innodb存储引擎引入的，用来解决事务级别的持久化和原子性；redo log的使用是建立在页完整的基础上的。</p>
+<p>I、redo日志记录用于恢复的数据修改与事务状态。原文的end trx_num是概念示意，不应理解为真实日志必然存在这样一行文本。</p>
+<p>II、redo log顺序写的特性保证其IO效率高，响应快；</p>
+<p>通过同步写redo log，异步刷新修改页到磁盘实现高响应；如果写磁盘发生宕机则通过重放redo log实现crash recovery，实现数据不丢失；</p>
+<h2 id="3-bin-log"><a href="#3-bin-log" class="headerlink" title="3 bin log"></a>3 bin log</h2><p>bin log是mysql server层的日志，主要用来实现主从同步；</p>
+<h2 id="4-redo与binlog的两阶段提交"><a href="#4-redo与binlog的两阶段提交" class="headerlink" title="4 redo与binlog的两阶段提交"></a>4 redo与binlog的两阶段提交</h2><p>为协调引擎提交与binlog，简化顺序为：InnoDB进入prepare，服务层记录事务binlog，再完成引擎提交。这是日志提交协调，不等于主从数据在该时刻已经全部同步。</p>
+<p>崩溃恢复时，prepared事务需要结合binlog中的完整事务记录判断：</p>
+<table>
+<thead>
+<tr>
+<th>redo&#x2F;引擎状态</th>
+<th>binlog事务记录</th>
+<th>恢复判断</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>已提交</td>
+<td>与事务提交协调的有效记录</td>
+<td>按已提交事务恢复</td>
+</tr>
+<tr>
+<td>prepared</td>
+<td>存在完整、有效的事务记录</td>
+<td>可继续完成引擎提交</td>
+</tr>
+<tr>
+<td>prepared</td>
+<td>不存在完整、有效的事务记录</td>
+<td>不能当作已提交，应回滚该事务</td>
+</tr>
+</tbody></table>
+<p>不能把binlog写入失败描述为从redo日志恢复binlog后自动提交。页恢复、事务undo&#x2F;redo和事务提交决策是不同层面的工作。</p>
+<h3 id="4-1-原文提交阶段伪代码"><a href="#4-1-原文提交阶段伪代码" class="headerlink" title="4.1 原文提交阶段伪代码"></a>4.1 原文提交阶段伪代码</h3><p>下面保留原文用于对应prepare、binlog写入和引擎提交的符号示意；tx_num等符号及原拼写不是实际日志格式或可运行SQL。恢复决策以表中的日志状态为准。</p>
+<h4 id="4-1-1-prepare阶段"><a href="#4-1-1-prepare阶段" class="headerlink" title="4.1.1 prepare阶段"></a>4.1.1 prepare阶段</h4><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">start tx_num;</span><br><span class="line">write operate_1;</span><br><span class="line">write operate_n;</span><br><span class="line">pepare tx_num;</span><br></pre></td></tr></table></figure>
+
+<h4 id="4-1-2-binlog阶段"><a href="#4-1-2-binlog阶段" class="headerlink" title="4.1.2 binlog阶段"></a>4.1.2 binlog阶段</h4><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">write binlog;</span><br></pre></td></tr></table></figure>
+
+<h4 id="4-1-3-引擎commit阶段"><a href="#4-1-3-引擎commit阶段" class="headerlink" title="4.1.3 引擎commit阶段"></a>4.1.3 引擎commit阶段</h4><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">end tx_num;</span><br></pre></td></tr></table></figure>
+
+<h2 id="5-持久性配置与边界"><a href="#5-持久性配置与边界" class="headerlink" title="5 持久性配置与边界"></a>5 持久性配置与边界</h2><p>innodb_flush_log_at_trx_commit和sync_binlog影响日志同步策略；存储设备和操作系统是否可靠执行同步同样影响故障后的数据保留。主从复制确认也不应与本机日志刷盘混为一谈。</p>
+<h2 id="6-参考资料"><a href="#6-参考资料" class="headerlink" title="6 参考资料"></a>6 参考资料</h2><ol>
+<li><a target="_blank" rel="noopener" href="https://www.cnblogs.com/biao/p/11820310.html">https://www.cnblogs.com/biao/p/11820310.html</a></li>
+<li><a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/innodb-doublewrite-buffer.html">https://dev.mysql.com/doc/refman/8.0/en/innodb-doublewrite-buffer.html</a></li>
+<li><a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/innodb-parameters.html#sysvar_innodb_checksum_algorithm">https://dev.mysql.com/doc/refman/8.0/en/innodb-parameters.html#sysvar_innodb_checksum_algorithm</a></li>
+<li><a target="_blank" rel="noopener" href="https://blog.csdn.net/jolly10/article/details/79791574">https://blog.csdn.net/jolly10/article/details/79791574</a></li>
+<li><a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/innodb-recovery.html">InnoDB故障恢复</a></li>
+<li><a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/binary-log.html">MySQL binary log</a></li>
+</ol>
+</div><!--!--></article></div><!--!--><nav class="post-navigation mt-4 level is-mobile"><div class="level-start"><a class="article-nav-prev level level-item link-muted" href="/2020/08/06/HttpClient%E8%B6%85%E6%97%B6%E9%85%8D%E7%BD%AE%E4%B8%8E%E6%95%85%E9%9A%9C%E6%8E%92%E6%9F%A5/"><i class="level-item fas fa-chevron-left"></i><span class="level-item">HttpClient超时配置与故障排查</span></a></div><div class="level-end"><a class="article-nav-next level level-item link-muted" href="/2020/07/28/MySQL%E6%89%A7%E8%A1%8C%E8%AE%A1%E5%88%92%E4%B8%8E%E6%9F%A5%E8%AF%A2%E4%BC%98%E5%8C%96/"><span class="level-item">MySQL执行计划与查询优化</span><i class="level-item fas fa-chevron-right"></i></a></div></nav><div class="card" id="comments"><div class="card-content"><h3 class="title is-5">评论</h3><script src="https://giscus.app/client.js" repo="kivihub/kivihub-blog" data-repo="kivihub/kivihub-blog" data-repo-id="MDEwOlJlcG9zaXRvcnkzMjk3MjM2NDk=" data-category-id="DIC_kwDOE6cvAc4CmtLD" data-category="Announcements" data-mapping="pathname" data-strict="0" data-reactions-enabled="0" data-emit-metadata="0" data-input-position="top" data-theme="noborder_light" data-lang="zh-CN" data-loading="lazy" crossorigin="anonymous" async></script></div></div></div><div class="column column-left is-4-tablet is-4-desktop is-4-widescreen  order-1 is-sticky"><div class="card widget" id="toc" data-type="toc"><div class="card-content"><div class="menu"><h3 class="menu-label">目录</h3><ul class="menu-list"><li><a class="level is-mobile" href="#1-前置问题"><span class="level-left"><span class="level-item">1 前置问题</span></span></a></li><li><a class="level is-mobile" href="#2-InnoDB实现原子级的持久性"><span class="level-left"><span class="level-item">2 InnoDB实现原子级的持久性</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#2-1-直接把buffer中的修改页写到磁盘的挑战"><span class="level-left"><span class="level-item">2.1 直接把buffer中的修改页写到磁盘的挑战</span></span></a></li><li><a class="level is-mobile" href="#2-2-Innodb的解决方案——redo-log"><span class="level-left"><span class="level-item">2.2 Innodb的解决方案——redo log</span></span></a></li></ul></li><li><a class="level is-mobile" href="#3-bin-log"><span class="level-left"><span class="level-item">3 bin log</span></span></a></li><li><a class="level is-mobile" href="#4-redo与binlog的两阶段提交"><span class="level-left"><span class="level-item">4 redo与binlog的两阶段提交</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#4-1-原文提交阶段伪代码"><span class="level-left"><span class="level-item">4.1 原文提交阶段伪代码</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#4-1-1-prepare阶段"><span class="level-left"><span class="level-item">4.1.1 prepare阶段</span></span></a></li><li><a class="level is-mobile" href="#4-1-2-binlog阶段"><span class="level-left"><span class="level-item">4.1.2 binlog阶段</span></span></a></li><li><a class="level is-mobile" href="#4-1-3-引擎commit阶段"><span class="level-left"><span class="level-item">4.1.3 引擎commit阶段</span></span></a></li></ul></li></ul></li><li><a class="level is-mobile" href="#5-持久性配置与边界"><span class="level-left"><span class="level-item">5 持久性配置与边界</span></span></a></li><li><a class="level is-mobile" href="#6-参考资料"><span class="level-left"><span class="level-item">6 参考资料</span></span></a></li></ul></div></div><script src="/js/toc.js" defer></script></div></div><!--!--></div></div></section><footer class="footer"><div class="container"><div class="level"><div class="level-start"><a class="footer-logo is-block mb-2" href="/">Kivi&#039;s Blog</a><p class="is-size-7"><span>&copy; 2026 Kivi</span>  Powered by <a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> &amp; <a href="https://github.com/ppoffice/hexo-theme-icarus" target="_blank" rel="noopener">Icarus</a><br><span id="busuanzi_container_site_uv">共<span id="busuanzi_value_site_uv">0</span>个访客</span></p><p class="is-size-7">非学无以广才，非志无以成学</p></div><div class="level-end"><div class="field has-addons"><p class="control"><a class="button is-transparent is-large" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a></p></div></div></div></div></footer><script src="https://cdn.jsdelivr.net/npm/jquery@3.3.1/dist/jquery.min.js"></script><script src="https://cdn.jsdelivr.net/npm/moment@2.22.2/min/moment-with-locales.min.js"></script><script src="https://cdn.jsdelivr.net/npm/clipboard@2.0.4/dist/clipboard.min.js" defer></script><script>moment.locale("zh-cn");</script><script>var IcarusThemeSettings = {
+            article: {
+                highlight: {
+                    clipboard: true,
+                    fold: 'unfolded'
+                }
+            }
+        };</script><script data-pjax src="/js/column.js"></script><script src="/js/animation.js"></script><a id="back-to-top" title="回到顶端" href="javascript:;"><i class="fas fa-chevron-up"></i></a><script data-pjax src="/js/back_to_top.js" defer></script><!--!--><script src="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/js/lightgallery.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/js/jquery.justifiedGallery.min.js" defer></script><script>window.addEventListener("load", () => {
+            if (typeof $.fn.lightGallery === 'function') {
+                $('.article').lightGallery({ selector: '.gallery-item' });
+            }
+            if (typeof $.fn.justifiedGallery === 'function') {
+                if ($('.justified-gallery > p > .gallery-item').length) {
+                    $('.justified-gallery > p > .gallery-item').unwrap();
+                }
+                $('.justified-gallery').justifiedGallery();
+            }
+        });</script><script src="https://cdn.jsdelivr.net/npm/pjax@0.2.8/pjax.min.js"></script><script src="/js/pjax.js"></script><!--!--><!--!--><!--!--><script data-pjax src="/js/main.js" defer></script><div class="searchbox"><div class="searchbox-container"><div class="searchbox-header"><div class="searchbox-input-container"><input class="searchbox-input" type="text" placeholder="想要查找什么..."></div><a class="searchbox-close" href="javascript:;">×</a></div><div class="searchbox-body"></div></div></div><script data-pjax src="/js/insight.js" defer></script><script data-pjax>document.addEventListener('DOMContentLoaded', function () {
+            loadInsight({"contentUrl":"/content.json"}, {"hint":"想要查找什么...","untitled":"(无标题)","posts":"文章","pages":"页面","categories":"分类","tags":"标签"});
+        });</script></body></html>

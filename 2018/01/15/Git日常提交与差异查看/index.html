@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><title>Kivi's Blog</title><link rel="manifest" href="/manifest.json"><meta name="application-name" content="Kivi&#039;s Blog"><meta name="msapplication-TileImage" content="/about/github.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kivi&#039;s Blog"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="按初始化或克隆、查看状态、暂存、提交、删除与差异检查组织日常操作。命令按所影响的工作区、索引和提交分别解释。"><meta property="og:type" content="blog"><meta property="og:title" content="Git日常提交与差异查看"><meta property="og:url" content="https://kivihub.github.io/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/"><meta property="og:site_name" content="Kivi&#039;s Blog"><meta property="og:description" content="按初始化或克隆、查看状态、暂存、提交、删除与差异检查组织日常操作。命令按所影响的工作区、索引和提交分别解释。"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="https://kivihub.github.io/thumbnail/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/1240-20210115031929830.png"><meta property="article:published_time" content="2018-01-15T14:33:00.000Z"><meta property="article:modified_time" content="2026-12-07T10:18:54.989Z"><meta property="article:author" content="Kivi"><meta property="article:tag" content="Blog"><meta property="twitter:card" content="summary"><meta property="twitter:image:src" content="https://kivihub.github.io/thumbnail/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/1240-20210115031929830.png"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://kivihub.github.io/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/"},"headline":"Git日常提交与差异查看","image":["https://kivihub.github.io/thumbnail/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/1240-20210115031929830.png"],"datePublished":"2018-01-15T14:33:00.000Z","dateModified":"2026-12-07T10:18:54.989Z","author":{"@type":"Person","name":"Kivi"},"publisher":{"@type":"Organization","name":"Kivi's Blog","logo":{"@type":"ImageObject"}},"description":"按初始化或克隆、查看状态、暂存、提交、删除与差异检查组织日常操作。命令按所影响的工作区、索引和提交分别解释。"}</script><link rel="canonical" href="https://kivihub.github.io/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/"><link rel="icon" href="/about/github.png"><link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.0.0/css/all.css"><link data-pjax rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.7.0/styles/atom-one-light.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;600&amp;family=Source+Code+Pro"><link data-pjax rel="stylesheet" href="/css/default.css"><style>body>.footer,body>.navbar,body>.section{opacity:0}</style><!--!--><script src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" defer></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/css/lightgallery.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/css/justifiedGallery.min.css"><!--!--><style>.pace{-webkit-pointer-events:none;pointer-events:none;-webkit-user-select:none;-moz-user-select:none;user-select:none}.pace-inactive{display:none}.pace .pace-progress{background:#3273dc;position:fixed;z-index:2000;top:0;right:100%;width:100%;height:2px}</style><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><script>var _hmt = _hmt || [];
+        (function() {
+            var hm = document.createElement("script");
+            hm.src = "//hm.baidu.com/hm.js?18875f49bd2f905d572a26a7796c193b";
+            var s = document.getElementsByTagName("script")[0];
+            s.parentNode.insertBefore(hm, s);
+        })();</script><script src="https://www.googletagmanager.com/gtag/js?id=G-H16FQ6QJL5" async></script><script>window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+    
+        gtag('config', 'G-H16FQ6QJL5');</script><!-- hexo injector head_end start --><script>
+  (function () {
+      function switchTab() {
+          if (!location.hash) {
+            return;
+          }
+
+          const id = '#' + CSS.escape(location.hash.substring(1));
+          const $tabMenu = document.querySelector(`.tabs a[href="${id}"]`);
+          if (!$tabMenu) {
+            return;
+          }
+
+          const $tabMenuContainer = $tabMenu.parentElement.parentElement;
+          Array.from($tabMenuContainer.children).forEach($menu => $menu.classList.remove('is-active'));
+          Array.from($tabMenuContainer.querySelectorAll('a'))
+              .map($menu => document.getElementById($menu.getAttribute("href").substring(1)))
+              .forEach($content => $content.classList.add('is-hidden'));
+
+          if ($tabMenu) {
+              $tabMenu.parentElement.classList.add('is-active');
+          }
+          const $activeTab = document.querySelector(id);
+          if ($activeTab) {
+              $activeTab.classList.remove('is-hidden');
+          }
+      }
+      switchTab();
+      window.addEventListener('hashchange', switchTab, false);
+  })();
+  </script><!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head><body class="is-2-column"><nav class="navbar navbar-main"><div class="container navbar-container"><div class="navbar-brand justify-content-center"><a class="navbar-item navbar-logo" href="/">Kivi&#039;s Blog</a></div><div class="navbar-menu"><div class="navbar-start"><a class="navbar-item" href="/">首页</a><a class="navbar-item" href="/categories">分类</a><a class="navbar-item" href="/catalog">目录</a><a class="navbar-item" href="/about">留言板</a></div><div class="navbar-end"><a class="navbar-item" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a><a class="navbar-item is-hidden-tablet catalogue" title="目录" href="javascript:;"><i class="fas fa-list-ul"></i></a><a class="navbar-item search" title="搜索" href="javascript:;"><i class="fas fa-search"></i></a></div></div></div></nav><section class="section"><div class="container"><div class="columns"><div class="column order-2 column-main is-8-tablet is-8-desktop is-8-widescreen"><div class="card"><article class="card-content article" role="article"><div class="article-meta is-size-7 is-uppercase level is-mobile"><div class="level-left"><span class="level-item"><time dateTime="2018-01-15T14:33:00.000Z" title="1/15/2018, 10:33:00 PM">2018-01-15</time>发表</span><span class="level-item"><a class="link-muted" href="/categories/%E7%A0%94%E5%8F%91%E5%B7%A5%E5%85%B7/">研发工具</a><span> / </span><a class="link-muted" href="/categories/%E7%A0%94%E5%8F%91%E5%B7%A5%E5%85%B7/Git/">Git</a></span><span class="level-item">16 分钟读完 (大约2371个字)</span><span class="level-item" id="busuanzi_container_page_pv"><span id="busuanzi_value_page_pv">0</span>次访问</span></div></div><h1 class="title is-3 is-size-4-mobile">Git日常提交与差异查看</h1><div class="content"><!-- date: 2018.01.15 22:33 -->
+
+<p>按初始化或克隆、查看状态、暂存、提交、删除与差异检查组织日常操作。命令按所影响的工作区、索引和提交分别解释。</p>
+<p><a id="source-32-1"></a></p>
+<span id="more"></span>
+
+<h2 id="1-Git基础操作之正常提交"><a href="#1-Git基础操作之正常提交" class="headerlink" title="1 Git基础操作之正常提交"></a>1 Git基础操作之正常提交</h2><p>原记录日期：2018.02.01 20:41。</p>
+<p>本人把基础操作分为两个部分：1）正常提交操作；2）撤销操作。主要因为撤销操作有多种场景，且同一命令的不同参数的结果可能大相径庭，故单独把撤销操作做为一节。</p>
+<h3 id="1-1-获取项目的Git仓库"><a href="#1-1-获取项目的Git仓库" class="headerlink" title="1.1 获取项目的Git仓库"></a>1.1 获取项目的Git仓库</h3><blockquote>
+<p>获取项目的Git仓库有两种方式：1）在本地目录初始化Git仓库，通过Git的提交操作新增项目文件至Git仓库，被Git管理；2）通过克隆已有的Git仓库到本地目录，被Git管理。</p>
+</blockquote>
+<h4 id="1-1-1-Git初始化本地目录"><a href="#1-1-1-Git初始化本地目录" class="headerlink" title="1.1.1 Git初始化本地目录"></a>1.1.1 Git初始化本地目录</h4><p>使用<code>git init</code>命令初始化当前目录，操作结束后在本地生成.git仓库。</p>
+<p><img src="/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/pic/1240-20210115031929830.png" alt="git init命令初始化"></p>
+<h4 id="1-1-2-克隆远程仓库到本地"><a href="#1-1-2-克隆远程仓库到本地" class="headerlink" title="1.1.2 克隆远程仓库到本地"></a>1.1.2 克隆远程仓库到本地</h4><p>若要通过克隆的方式的获取Git仓库，只需要知道远程仓库的Git地址，就可以通过<code>git clone url</code>的方式将其克隆到本地。</p>
+<p>1）远程仓库地址选用本人在GitHub上的一个测试项目，仓库地址为<code>https://github.com/kivihub/test.git</code>。</p>
+<p><img src="/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/pic/1240-20210115031930202.png" alt="远程Git仓库"></p>
+<p>2）通过<code>git clone https://github.com/kivihub/test.git</code>克隆远程仓库。</p>
+<p><img src="/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/pic/1240-20210115031930120.png" alt="克隆远程仓库到本地目录"></p>
+<h3 id="1-2-正常的提交流程"><a href="#1-2-正常的提交流程" class="headerlink" title="1.2 正常的提交流程"></a>1.2 正常的提交流程</h3><h4 id="1-2-1-查看状态"><a href="#1-2-1-查看状态" class="headerlink" title="1.2.1 查看状态"></a>1.2.1 查看状态</h4><p>通过<code>git status</code>命令查看当前状态。</p>
+<p>1）未跟踪状态</p>
+<p><img src="/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/pic/1240-20210115031929952.png" alt="未跟踪状态"></p>
+<p>2）暂存状态</p>
+<p><img src="/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/pic/1240-20210115031929951.png" alt="暂存状态"></p>
+<p>3）已提交状态</p>
+<p><img src="/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/pic/1240-20210115031930033.png" alt="已提交状态"></p>
+<p>4）已修改状态</p>
+<p><img src="/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/pic/1240-20210115031929893.png" alt="已修改状态"></p>
+<h4 id="1-2-2-状态变化图"><a href="#1-2-2-状态变化图" class="headerlink" title="1.2.2 状态变化图"></a>1.2.2 状态变化图</h4><p><img src="/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/pic/1240-20210115031930079.png" alt="状态变化图"></p>
+<h4 id="1-2-3-暂存文件"><a href="#1-2-3-暂存文件" class="headerlink" title="1.2.3 暂存文件"></a>1.2.3 暂存文件</h4><p>1）未跟踪文件的暂存操作</p>
+<ul>
+<li>新建文件<strong>foo.txt</strong>（文件处于<strong>未跟踪</strong>状态）。</li>
+<li><code>git add foo.txt</code>，把文件提交至暂存区（文件处于<strong>已暂存</strong>状态）。</li>
+</ul>
+<p>2）已修改文件的暂存操作</p>
+<ul>
+<li>编辑<strong>已暂存态</strong>和<strong>已提交态</strong>的文件后，文件新增<strong>已修改状态</strong>。</li>
+<li><code>git add file</code>，把文件提交至暂存区（文件处于<strong>已暂存</strong>状态）。</li>
+</ul>
+<h4 id="1-2-4-提交文件"><a href="#1-2-4-提交文件" class="headerlink" title="1.2.4 提交文件"></a>1.2.4 提交文件</h4><p>1）提交暂存区内容<br><code>git commit</code></p>
+<p>若指定路径，git commit可按路径提交工作区内容，不能把它简单理解为提交整个暂存区。</p>
+<p>2）提交<strong>已修改</strong>态（跳过暂存态）和<strong>已暂存</strong>态文件<br><code>git commit -a</code></p>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">1.本命令无视当前路径，它会提交`git status`里除`未跟踪态`以外的所有文件至git仓库。</span><br><span class="line">2.相当于执行了两步操作：</span><br><span class="line">  a. git add -u（自动暂存已跟踪文件的修改和删除，不包含新未跟踪文件）</span><br><span class="line">  b. git commit</span><br></pre></td></tr></table></figure>
+
+<p>3）git commit的常用参数</p>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">git commit -a 提交本项目除未跟踪态以外的所有文件至Git仓库。</span><br><span class="line">git commit -m &quot;commit description&quot; -m后空格然后跟着本次提交的描述，可免去进入编辑页面。</span><br><span class="line"></span><br><span class="line">Note：</span><br><span class="line">1.编辑页面也有好处，你可以看到本次修改了文件。</span><br><span class="line">2.若想在提交的编辑页面放弃本次提交，若最终提交消息为空会放弃；已有默认消息时，仅退出编辑器不保证取消。</span><br></pre></td></tr></table></figure>
+
+<p><img src="/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/pic/1240-20210115031930167.png" alt="不做输入退出编辑后会放弃本次提交"></p>
+<h4 id="1-2-5-修改-删除文件"><a href="#1-2-5-修改-删除文件" class="headerlink" title="1.2.5 修改&#x2F;删除文件"></a>1.2.5 修改&#x2F;删除文件</h4><p>1）通过git命令操作，可根据参数修改文件工作区和暂存区的状态。</p>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_"># </span><span class="language-bash">示例</span></span><br><span class="line">`git rm file`           # 删除工作区和暂存区的指定文件</span><br><span class="line">相当于执行了两步操作：</span><br><span class="line">1. `rm file`</span><br><span class="line">2. `git add file`</span><br><span class="line"></span><br><span class="line">`git rm --cached file`  # 只删除暂存区的指定文件，保留工作区的文件。</span><br><span class="line">例如：一个应用场景是误将本该ignore的文件提交至暂存区，可进行如下操作：</span><br><span class="line">1.通过此命令删除暂存区文件后，保留工作区文件</span><br><span class="line">2.然后通过编辑.gitignore或者exclude文件忽略该文件</span><br></pre></td></tr></table></figure>
+
+<p>2）非git命令操作：按序执行<strong>修改→暂存→提交</strong>操作。</p>
+<h4 id="1-2-6-查看历史和差异"><a href="#1-2-6-查看历史和差异" class="headerlink" title="1.2.6 查看历史和差异"></a>1.2.6 查看历史和差异</h4><p>1）查看历史  <code>git log</code></p>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">`git log`常用参数</span><br><span class="line">-g                # 遍历reflog记录；它不是所有历史的永久清单</span><br><span class="line">--oneline         # 显示为一行</span><br><span class="line">--graph           # 图像化显示</span><br><span class="line">--all             # 显示所有分支</span><br><span class="line">--decorate        # 标注分支和标签</span><br><span class="line">-number           # 显示近number次提交信息</span><br><span class="line">-p                # 按补丁格式显示每次更新的差异（与git diff内容一致）</span><br><span class="line">--stat            # 显示每次更新的文件修改统计信息</span><br></pre></td></tr></table></figure>
+
+<blockquote>
+<p>Note：可通过gitk命令运行图形化版本查看工具。Debian系列Linux发行版可通过<code>sudo apt install gitk</code>命令进行安装。</p>
+</blockquote>
+<p>2）查看差异 <code>git diff</code></p>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">`git diff`   # 比较工作区和暂存区的差异</span><br><span class="line"></span><br><span class="line">`git diff --cached `    # 比较暂存区和Git仓库的差异</span><br><span class="line">`git diff --cached [commit|branch|tag]`    # 比较暂存区与指定commit的差异</span><br><span class="line"></span><br><span class="line">`git diff HEAD`  # 比较工作区和Git仓库的差异</span><br><span class="line">`git diff [commit|branch|tag]`    # 比较工作区和指定commit的差异</span><br><span class="line"></span><br><span class="line">`git diff [commit|branch|tag] [commit|branch|tag]`   # 比较两个commit的差异</span><br><span class="line"><span class="meta prompt_"></span></span><br><span class="line"><span class="meta prompt_"># </span><span class="language-bash">Note:以上命令后面都增加文件路径，指定查看具体目录或文件的差异。</span></span><br></pre></td></tr></table></figure>
+
+<p><img src="/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/pic/1240-20210115031930168.png" alt="git diff 命令"></p>
+<h3 id="1-3-附：常用shell操作命令"><a href="#1-3-附：常用shell操作命令" class="headerlink" title="1.3 附：常用shell操作命令"></a>1.3 附：常用shell操作命令</h3><figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_"># </span><span class="language-bash">在Linux的shell里进行命令操作时难免会输错单词，这时可通过以下几个命令快速修正</span></span><br><span class="line">`ctrl + w`   # 删除光标前一个word（等同于Vim编辑态的`ctrl + w`)</span><br><span class="line">`ctrl + u`   # 清空本行（等同于Vim编辑态的`ctrl + u`）</span><br><span class="line">`ctrl + l`   # 清屏，相当于执行`clear`</span><br><span class="line">`ctrl + d`   # 退出shell，在适用情况下相当于执行`exit`</span><br><span class="line">`cd`         # 进入当前用户home</span><br><span class="line">`cd -`       # 返回刚才目录</span><br><span class="line">`ln -s 源目录 目录连接` # 建立目录的软连接，例如：可在用户home建立git仓库的软连接，减少目录的切换操作。</span><br><span class="line">`[tab][tab]` # 连续两次tab键，会提示当前的可能命令组合或可选路径</span><br></pre></td></tr></table></figure>
+
+<p><a id="source-2-3"></a></p>
+<h2 id="2-Git操作清单"><a href="#2-Git操作清单" class="headerlink" title="2 Git操作清单"></a>2 Git操作清单</h2><p>原记录日期：2018.01.15 22:33。</p>
+<h3 id="2-1-Git操作清单"><a href="#2-1-Git操作清单" class="headerlink" title="2.1 Git操作清单"></a>2.1 Git操作清单</h3><!-- date: 2018.01.23 22:57 -->
+
+<p>接下来的文章将针对不同的场景需求，对Git的命令和操作进行解析和实践。本文依据不同场景对操作进行归类，以此对Git的功能有个全面的认识。</p>
+<blockquote>
+<p>Git自助服务：<code>git help 命令</code>可获取命令详情</p>
+</blockquote>
+<h4 id="2-1-1-Git配置"><a href="#2-1-1-Git配置" class="headerlink" title="2.1.1 Git配置"></a>2.1.1 Git配置</h4><ol>
+<li>配置基本信息 <code>git config</code><ul>
+<li>配置用户信息</li>
+<li>配置工具：文本编辑器、差异分析工具</li>
+</ul>
+</li>
+<li>配置忽略文件 <code>vim file</code><ul>
+<li>.gitignore</li>
+<li>.git&#x2F;info&#x2F;exclude</li>
+<li>$HOME&#x2F;.config&#x2F;git&#x2F;ignore</li>
+</ul>
+</li>
+</ol>
+<h4 id="2-1-2-Git基础操作"><a href="#2-1-2-Git基础操作" class="headerlink" title="2.1.2 Git基础操作"></a>2.1.2 Git基础操作</h4><ol>
+<li>获取项目Git仓库<ul>
+<li>当前目录初始化 <code>git init</code></li>
+<li>现有仓库克隆 <code>git clone</code></li>
+</ul>
+</li>
+<li>提交更新至Git仓库<ul>
+<li>跟踪新文件  <code>git add</code></li>
+<li>暂存已修改文件 <code>git add</code></li>
+<li>提交文件 <code>git commit [-a]</code></li>
+<li>撤销操作<ul>
+<li>修改最后一次提交 <code>git commit --amend</code></li>
+<li>回退Git仓库 <code>git revert</code> | <code>git reset --soft</code></li>
+<li>回退暂存区 <code>git reset [--mixed]</code> | <code>git reset [commit] file</code></li>
+<li>回退工作区 <code>git reset --hard</code> | <code>git checkout [commit] file</code><ul>
+<li>储藏与恢复 <code>git stach</code> | <code>git stash pop</code></li>
+<li>查看提交记录 <code>git fsck</code>|<code>git log</code>|<code>git log -g</code>|<code>git reflog</code></li>
+<li>清除未跟踪文件和目录 <code>git clean -df</code></li>
+</ul>
+<ol start="3">
+<li>查看操作</li>
+</ol>
+</li>
+</ul>
+</li>
+<li>查看当前状态 <code>git status</code></li>
+<li>查看文件差异  <code>git diff</code>|<code>git diff [commit]</code>|<code>git diff --cached commit</code>|<code>git diff [commit] [commit]</code></li>
+<li>查看完整提交历史 <code>git log [-g]</code>|<code>git reflog</code></li>
+</ul>
+</li>
+</ol>
+<h4 id="2-1-3-Git远程仓库操作"><a href="#2-1-3-Git远程仓库操作" class="headerlink" title="2.1.3 Git远程仓库操作"></a>2.1.3 Git远程仓库操作</h4><ol>
+<li>管理远程仓库<ul>
+<li>查看 <code>git remote [-v]</code></li>
+<li>增加 <code>git remote add</code></li>
+<li>修改  <code>git remote rename old-name new-name</code></li>
+<li>删除 <code>git remote rm name</code></li>
+</ul>
+</li>
+<li>远程仓库交互<ul>
+<li>抓取数据 <code>git fetch</code> | <code>git pull</code></li>
+<li>推送数据 <code>git push</code></li>
+</ul>
+</li>
+</ol>
+<h4 id="2-1-4-Git标签-分支"><a href="#2-1-4-Git标签-分支" class="headerlink" title="2.1.4 Git标签&#x2F;分支"></a>2.1.4 Git标签&#x2F;分支</h4><ol>
+<li>标签<ul>
+<li>标签类型</li>
+<li>查看标签 <code>git tag</code></li>
+<li>管理标签  <code>git tag</code></li>
+</ul>
+</li>
+<li>分支<ul>
+<li>分支概念和原理</li>
+<li>远程分支&#x2F;跟踪分支</li>
+<li>创建分支 <code>git branch</code> | <code>git checkout -b</code></li>
+<li>删除分支 <code>git branch -d</code></li>
+<li>合并分支 <code>git merge</code></li>
+<li>衍合分支 <code>git rebase</code></li>
+<li>开发中的分支工作流程</li>
+</ul>
+</li>
+</ol>
+<h4 id="2-1-5-其他补充内容"><a href="#2-1-5-其他补充内容" class="headerlink" title="2.1.5 其他补充内容"></a>2.1.5 其他补充内容</h4><ol>
+<li>祖先引用</li>
+<li>提交范围<ul>
+<li>双点语法</li>
+<li>三点语法</li>
+<li>多点范围</li>
+</ul>
+</li>
+<li>补丁</li>
+<li>挑拣(cherry-pick)</li>
+<li>git调试<ul>
+<li>文件标注</li>
+<li>二分查找</li>
+</ul>
+</li>
+<li>重写历史<ul>
+<li>修改最近一次提交</li>
+<li>修改多个提交</li>
+<li>重排提交</li>
+<li>压制提交</li>
+<li>拆分提交</li>
+</ul>
+</li>
+<li>子模块</li>
+</ol>
+<p><a id="source-1-21"></a></p>
+<h2 id="3-常用命令及参数"><a href="#3-常用命令及参数" class="headerlink" title="3 常用命令及参数"></a>3 常用命令及参数</h2><p>原记录日期：2020.08.19 09:00。</p>
+<h3 id="3-1-Git命令一览"><a href="#3-1-Git命令一览" class="headerlink" title="3.1 Git命令一览"></a>3.1 Git命令一览</h3><h4 id="3-1-1-常用命令及参数"><a href="#3-1-1-常用命令及参数" class="headerlink" title="3.1.1 常用命令及参数"></a>3.1.1 常用命令及参数</h4><p><img src="/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/pic/u=3924317433,576360879&fm=26&gp=0.jpg" alt="img"></p>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line">git status        // 查看当前Git状态</span><br><span class="line">git log                // 查看日志</span><br><span class="line">git checkout    // 可用于1）检出分支；2）创建分支；3）检出文件；4）暂存区覆盖工作区；</span><br><span class="line">git stash            // 暂存工作区</span><br><span class="line">git pull            // fetch后按配置或参数merge/rebase，也可要求仅快进</span><br><span class="line">git push            // 1）push内容到远程，2）删除分支，git push origin :dev</span><br><span class="line">git revert        // 生成撤销提交</span><br><span class="line">git reset            // 按模式调整HEAD、暂存区或工作区；指定路径时不移动HEAD</span><br><span class="line">git rebase        // 变基</span><br><span class="line">git cherry-pick    // 挑拣</span><br><span class="line">git blame            // 查看文件中每行的提交信息</span><br><span class="line">git diff</span><br><span class="line">git show            // 查看提交信息等</span><br><span class="line">git branch</span><br><span class="line">git filter-branch</span><br></pre></td></tr></table></figure>
+
+<p><img src="/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/pic/image-20200818195656363.png" alt="image-20200818195656363"><br><img src="/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/pic/image-20200818224909027.png" alt="image-20200818224909027"></p>
+</div><!--!--></article></div><!--!--><nav class="post-navigation mt-4 level is-mobile"><div class="level-start"><a class="article-nav-prev level level-item link-muted" href="/2018/01/18/Git%E9%85%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%BF%BD%E7%95%A5%E8%A7%84%E5%88%99%E3%80%81%E8%AE%A4%E8%AF%81%E4%B8%8Erefspec/"><i class="level-item fas fa-chevron-left"></i><span class="level-item">Git配置与远程协作：忽略规则、认证与refspec</span></a></div><div class="level-end"><a class="article-nav-next level level-item link-muted" href="/2018/01/15/%E7%89%88%E6%9C%AC%E6%8E%A7%E5%88%B6%E4%B8%8EGit%E5%BF%AB%E7%85%A7%E6%A8%A1%E5%9E%8B/"><span class="level-item">版本控制与Git快照模型</span><i class="level-item fas fa-chevron-right"></i></a></div></nav><div class="card" id="comments"><div class="card-content"><h3 class="title is-5">评论</h3><script src="https://giscus.app/client.js" repo="kivihub/kivihub-blog" data-repo="kivihub/kivihub-blog" data-repo-id="MDEwOlJlcG9zaXRvcnkzMjk3MjM2NDk=" data-category-id="DIC_kwDOE6cvAc4CmtLD" data-category="Announcements" data-mapping="pathname" data-strict="0" data-reactions-enabled="0" data-emit-metadata="0" data-input-position="top" data-theme="noborder_light" data-lang="zh-CN" data-loading="lazy" crossorigin="anonymous" async></script></div></div></div><div class="column column-left is-4-tablet is-4-desktop is-4-widescreen  order-1 is-sticky"><div class="card widget" id="toc" data-type="toc"><div class="card-content"><div class="menu"><h3 class="menu-label">目录</h3><ul class="menu-list"><li><a class="level is-mobile" href="#1-Git基础操作之正常提交"><span class="level-left"><span class="level-item">1 Git基础操作之正常提交</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-1-获取项目的Git仓库"><span class="level-left"><span class="level-item">1.1 获取项目的Git仓库</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-1-1-Git初始化本地目录"><span class="level-left"><span class="level-item">1.1.1 Git初始化本地目录</span></span></a></li><li><a class="level is-mobile" href="#1-1-2-克隆远程仓库到本地"><span class="level-left"><span class="level-item">1.1.2 克隆远程仓库到本地</span></span></a></li></ul></li><li><a class="level is-mobile" href="#1-2-正常的提交流程"><span class="level-left"><span class="level-item">1.2 正常的提交流程</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-2-1-查看状态"><span class="level-left"><span class="level-item">1.2.1 查看状态</span></span></a></li><li><a class="level is-mobile" href="#1-2-2-状态变化图"><span class="level-left"><span class="level-item">1.2.2 状态变化图</span></span></a></li><li><a class="level is-mobile" href="#1-2-3-暂存文件"><span class="level-left"><span class="level-item">1.2.3 暂存文件</span></span></a></li><li><a class="level is-mobile" href="#1-2-4-提交文件"><span class="level-left"><span class="level-item">1.2.4 提交文件</span></span></a></li><li><a class="level is-mobile" href="#1-2-5-修改-删除文件"><span class="level-left"><span class="level-item">1.2.5 修改/删除文件</span></span></a></li><li><a class="level is-mobile" href="#1-2-6-查看历史和差异"><span class="level-left"><span class="level-item">1.2.6 查看历史和差异</span></span></a></li></ul></li><li><a class="level is-mobile" href="#1-3-附：常用shell操作命令"><span class="level-left"><span class="level-item">1.3 附：常用shell操作命令</span></span></a></li></ul></li><li><a class="level is-mobile" href="#2-Git操作清单"><span class="level-left"><span class="level-item">2 Git操作清单</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#2-1-Git操作清单"><span class="level-left"><span class="level-item">2.1 Git操作清单</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#2-1-1-Git配置"><span class="level-left"><span class="level-item">2.1.1 Git配置</span></span></a></li><li><a class="level is-mobile" href="#2-1-2-Git基础操作"><span class="level-left"><span class="level-item">2.1.2 Git基础操作</span></span></a></li><li><a class="level is-mobile" href="#2-1-3-Git远程仓库操作"><span class="level-left"><span class="level-item">2.1.3 Git远程仓库操作</span></span></a></li><li><a class="level is-mobile" href="#2-1-4-Git标签-分支"><span class="level-left"><span class="level-item">2.1.4 Git标签/分支</span></span></a></li><li><a class="level is-mobile" href="#2-1-5-其他补充内容"><span class="level-left"><span class="level-item">2.1.5 其他补充内容</span></span></a></li></ul></li></ul></li><li><a class="level is-mobile" href="#3-常用命令及参数"><span class="level-left"><span class="level-item">3 常用命令及参数</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#3-1-Git命令一览"><span class="level-left"><span class="level-item">3.1 Git命令一览</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#3-1-1-常用命令及参数"><span class="level-left"><span class="level-item">3.1.1 常用命令及参数</span></span></a></li></ul></li></ul></li></ul></div></div><script src="/js/toc.js" defer></script></div></div><!--!--></div></div></section><footer class="footer"><div class="container"><div class="level"><div class="level-start"><a class="footer-logo is-block mb-2" href="/">Kivi&#039;s Blog</a><p class="is-size-7"><span>&copy; 2026 Kivi</span>  Powered by <a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> &amp; <a href="https://github.com/ppoffice/hexo-theme-icarus" target="_blank" rel="noopener">Icarus</a><br><span id="busuanzi_container_site_uv">共<span id="busuanzi_value_site_uv">0</span>个访客</span></p><p class="is-size-7">非学无以广才，非志无以成学</p></div><div class="level-end"><div class="field has-addons"><p class="control"><a class="button is-transparent is-large" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a></p></div></div></div></div></footer><script src="https://cdn.jsdelivr.net/npm/jquery@3.3.1/dist/jquery.min.js"></script><script src="https://cdn.jsdelivr.net/npm/moment@2.22.2/min/moment-with-locales.min.js"></script><script src="https://cdn.jsdelivr.net/npm/clipboard@2.0.4/dist/clipboard.min.js" defer></script><script>moment.locale("zh-cn");</script><script>var IcarusThemeSettings = {
+            article: {
+                highlight: {
+                    clipboard: true,
+                    fold: 'unfolded'
+                }
+            }
+        };</script><script data-pjax src="/js/column.js"></script><script src="/js/animation.js"></script><a id="back-to-top" title="回到顶端" href="javascript:;"><i class="fas fa-chevron-up"></i></a><script data-pjax src="/js/back_to_top.js" defer></script><!--!--><script src="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/js/lightgallery.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/js/jquery.justifiedGallery.min.js" defer></script><script>window.addEventListener("load", () => {
+            if (typeof $.fn.lightGallery === 'function') {
+                $('.article').lightGallery({ selector: '.gallery-item' });
+            }
+            if (typeof $.fn.justifiedGallery === 'function') {
+                if ($('.justified-gallery > p > .gallery-item').length) {
+                    $('.justified-gallery > p > .gallery-item').unwrap();
+                }
+                $('.justified-gallery').justifiedGallery();
+            }
+        });</script><script src="https://cdn.jsdelivr.net/npm/pjax@0.2.8/pjax.min.js"></script><script src="/js/pjax.js"></script><!--!--><!--!--><!--!--><script data-pjax src="/js/main.js" defer></script><div class="searchbox"><div class="searchbox-container"><div class="searchbox-header"><div class="searchbox-input-container"><input class="searchbox-input" type="text" placeholder="想要查找什么..."></div><a class="searchbox-close" href="javascript:;">×</a></div><div class="searchbox-body"></div></div></div><script data-pjax src="/js/insight.js" defer></script><script data-pjax>document.addEventListener('DOMContentLoaded', function () {
+            loadInsight({"contentUrl":"/content.json"}, {"hint":"想要查找什么...","untitled":"(无标题)","posts":"文章","pages":"页面","categories":"分类","tags":"标签"});
+        });</script></body></html>

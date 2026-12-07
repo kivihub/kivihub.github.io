@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><title>Kivi's Blog</title><link rel="manifest" href="/manifest.json"><meta name="application-name" content="Kivi&#039;s Blog"><meta name="msapplication-TileImage" content="/about/github.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kivi&#039;s Blog"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="先明确API、Core和Impl的职责，再看扩展点的发现、装配和运行约束。模块名字不是职责证明，扩展能力也需要稳定契约与明确边界。"><meta property="og:type" content="blog"><meta property="og:title" content="模块边界与扩展点：API、Core和实现"><meta property="og:url" content="https://kivihub.github.io/2020/03/21/%E6%A8%A1%E5%9D%97%E8%BE%B9%E7%95%8C%E4%B8%8E%E6%89%A9%E5%B1%95%E7%82%B9%EF%BC%9AAPI%E3%80%81Core%E5%92%8C%E5%AE%9E%E7%8E%B0/"><meta property="og:site_name" content="Kivi&#039;s Blog"><meta property="og:description" content="先明确API、Core和Impl的职责，再看扩展点的发现、装配和运行约束。模块名字不是职责证明，扩展能力也需要稳定契约与明确边界。"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="https://kivihub.github.io/img/og_image.png"><meta property="article:published_time" content="2020-03-21T02:36:00.000Z"><meta property="article:modified_time" content="2026-12-07T10:18:54.862Z"><meta property="article:author" content="Kivi"><meta property="article:tag" content="Blog"><meta property="twitter:card" content="summary"><meta property="twitter:image:src" content="https://kivihub.github.io/img/og_image.png"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://kivihub.github.io/2020/03/21/%E6%A8%A1%E5%9D%97%E8%BE%B9%E7%95%8C%E4%B8%8E%E6%89%A9%E5%B1%95%E7%82%B9%EF%BC%9AAPI%E3%80%81Core%E5%92%8C%E5%AE%9E%E7%8E%B0/"},"headline":"模块边界与扩展点：API、Core和实现","image":["https://kivihub.github.io/img/og_image.png"],"datePublished":"2020-03-21T02:36:00.000Z","dateModified":"2026-12-07T10:18:54.862Z","author":{"@type":"Person","name":"Kivi"},"publisher":{"@type":"Organization","name":"Kivi's Blog","logo":{"@type":"ImageObject"}},"description":"先明确API、Core和Impl的职责，再看扩展点的发现、装配和运行约束。模块名字不是职责证明，扩展能力也需要稳定契约与明确边界。"}</script><link rel="canonical" href="https://kivihub.github.io/2020/03/21/%E6%A8%A1%E5%9D%97%E8%BE%B9%E7%95%8C%E4%B8%8E%E6%89%A9%E5%B1%95%E7%82%B9%EF%BC%9AAPI%E3%80%81Core%E5%92%8C%E5%AE%9E%E7%8E%B0/"><link rel="icon" href="/about/github.png"><link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.0.0/css/all.css"><link data-pjax rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.7.0/styles/atom-one-light.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;600&amp;family=Source+Code+Pro"><link data-pjax rel="stylesheet" href="/css/default.css"><style>body>.footer,body>.navbar,body>.section{opacity:0}</style><!--!--><script src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" defer></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/css/lightgallery.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/css/justifiedGallery.min.css"><!--!--><style>.pace{-webkit-pointer-events:none;pointer-events:none;-webkit-user-select:none;-moz-user-select:none;user-select:none}.pace-inactive{display:none}.pace .pace-progress{background:#3273dc;position:fixed;z-index:2000;top:0;right:100%;width:100%;height:2px}</style><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><script>var _hmt = _hmt || [];
+        (function() {
+            var hm = document.createElement("script");
+            hm.src = "//hm.baidu.com/hm.js?18875f49bd2f905d572a26a7796c193b";
+            var s = document.getElementsByTagName("script")[0];
+            s.parentNode.insertBefore(hm, s);
+        })();</script><script src="https://www.googletagmanager.com/gtag/js?id=G-H16FQ6QJL5" async></script><script>window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+    
+        gtag('config', 'G-H16FQ6QJL5');</script><!-- hexo injector head_end start --><script>
+  (function () {
+      function switchTab() {
+          if (!location.hash) {
+            return;
+          }
+
+          const id = '#' + CSS.escape(location.hash.substring(1));
+          const $tabMenu = document.querySelector(`.tabs a[href="${id}"]`);
+          if (!$tabMenu) {
+            return;
+          }
+
+          const $tabMenuContainer = $tabMenu.parentElement.parentElement;
+          Array.from($tabMenuContainer.children).forEach($menu => $menu.classList.remove('is-active'));
+          Array.from($tabMenuContainer.querySelectorAll('a'))
+              .map($menu => document.getElementById($menu.getAttribute("href").substring(1)))
+              .forEach($content => $content.classList.add('is-hidden'));
+
+          if ($tabMenu) {
+              $tabMenu.parentElement.classList.add('is-active');
+          }
+          const $activeTab = document.querySelector(id);
+          if ($activeTab) {
+              $activeTab.classList.remove('is-hidden');
+          }
+      }
+      switchTab();
+      window.addEventListener('hashchange', switchTab, false);
+  })();
+  </script><!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head><body class="is-2-column"><nav class="navbar navbar-main"><div class="container navbar-container"><div class="navbar-brand justify-content-center"><a class="navbar-item navbar-logo" href="/">Kivi&#039;s Blog</a></div><div class="navbar-menu"><div class="navbar-start"><a class="navbar-item" href="/">首页</a><a class="navbar-item" href="/categories">分类</a><a class="navbar-item" href="/catalog">目录</a><a class="navbar-item" href="/about">留言板</a></div><div class="navbar-end"><a class="navbar-item" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a><a class="navbar-item is-hidden-tablet catalogue" title="目录" href="javascript:;"><i class="fas fa-list-ul"></i></a><a class="navbar-item search" title="搜索" href="javascript:;"><i class="fas fa-search"></i></a></div></div></div></nav><section class="section"><div class="container"><div class="columns"><div class="column order-2 column-main is-8-tablet is-8-desktop is-8-widescreen"><div class="card"><article class="card-content article" role="article"><div class="article-meta is-size-7 is-uppercase level is-mobile"><div class="level-left"><span class="level-item"><time dateTime="2020-03-21T02:36:00.000Z" title="3/21/2020, 10:36:00 AM">2020-03-21</time>发表</span><span class="level-item"><a class="link-muted" href="/categories/%E6%9E%B6%E6%9E%84%E4%B8%8E%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/">架构与工程实践</a><span> / </span><a class="link-muted" href="/categories/%E6%9E%B6%E6%9E%84%E4%B8%8E%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/%E4%BB%A3%E7%A0%81%E8%AE%BE%E8%AE%A1/">代码设计</a></span><span class="level-item">7 分钟读完 (大约1119个字)</span><span class="level-item" id="busuanzi_container_page_pv"><span id="busuanzi_value_page_pv">0</span>次访问</span></div></div><h1 class="title is-3 is-size-4-mobile">模块边界与扩展点：API、Core和实现</h1><div class="content"><!-- date: 2020.03.21 10:36 -->
+
+<p>先明确API、Core和Impl的职责，再看扩展点的发现、装配和运行约束。模块名字不是职责证明，扩展能力也需要稳定契约与明确边界。</p>
+<p><a id="module-roles"></a></p>
+<span id="more"></span>
+
+<h2 id="1-模块命名与职责"><a href="#1-模块命名与职责" class="headerlink" title="1 模块命名与职责"></a>1 模块命名与职责</h2><p>原记录日期：2020.07.27 12:54。</p>
+<p>工程在命名时一般也遵循api和impl分离的原则（如下是实现流程的工程结构），但是不同定义的工程对api的认识其实并不是一致的。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">my-flow</span><br><span class="line">|__my-flow-api</span><br><span class="line">|__my-flow-impl</span><br></pre></td></tr></table></figure>
+
+<h5 id="1-1-项目是一个自运行的平台，service-as-平台"><a href="#1-1-项目是一个自运行的平台，service-as-平台" class="headerlink" title="1.1 项目是一个自运行的平台，service as 平台"></a>1.1 项目是一个自运行的平台，<code>service as 平台</code></h5><p>如果my-flow工程是一个后台服务，他是可以独立运行的一个平台。那么api，impl建议按照如下规则进行定义：<br>1）my-flow-api更多情况下应该定义为core的角色和职责，其可以脱离my-flow-impl而独立运行。<br>2）my-flow-impl是core实现时根据预留的扩展规则，而根据业务场景自定义的具体实现，可以替代或扩展已有的功能；</p>
+<p>一般多见于SPI结构的工程，impl多为某种spi实现。</p>
+<h5 id="1-2-项目常被以一种规范而依赖，调用，service-as-客户端-服务端"><a href="#1-2-项目常被以一种规范而依赖，调用，service-as-客户端-服务端" class="headerlink" title="1.2 项目常被以一种规范而依赖，调用，service as 客户端/服务端"></a>1.2 项目常被以一种规范而依赖，调用，<code>service as 客户端/服务端</code></h5><p>如果工程常能清晰的划分出客户侧和服务侧。其中客户侧常需要暴露API，被客户端依赖和调用（如微服务场景）；服务侧则实现具体的业务处理。<br>为避免客户端依赖my-flow的实现逻辑，一般作如下职责定义：<br>1）my-flow-api：定义接口，不包含具体实现，被第三方依赖；<br>2）my-flow-impl：实现接口定义的逻辑；</p>
+<p>微服务下，一般为客户端依赖my-flow-api工程，通过某种RPC框架（dubbo，jsf等）调用远程的微服务实现（my-flow-impl所在）；</p>
+<h3 id="1-3-命名与契约"><a href="#1-3-命名与契约" class="headerlink" title="1.3 命名与契约"></a>1.3 命名与契约</h3><p>API、Core和Impl是不同角色，不应仅由模块名推断职责。API通常提供对外契约，Core承载核心逻辑，Impl提供具体实现；原文第一种命名是该平台的组织习惯，不代表所有api模块都必须能独立运行。应在模块说明中明确依赖方向与可替换范围。</p>
+<p><a id="extension-points"></a></p>
+<h2 id="2-扩展契约与装配"><a href="#2-扩展契约与装配" class="headerlink" title="2 扩展契约与装配"></a>2 扩展契约与装配</h2><p>原记录日期：2020.03.21 10:36。</p>
+<h3 id="2-1-什么是扩展点"><a href="#2-1-什么是扩展点" class="headerlink" title="2.1 什么是扩展点"></a>2.1 什么是扩展点</h3><ol>
+<li><p>本质是面向接口编程；</p>
+</li>
+<li><p>扩展点是一类在系统开发时预留的特殊接口，<strong>系统按约定发现、装配和执行接口实现，可以在启动时或运行时完成</strong>。以此来实现对指定功能的扩展，在契约稳定且扩展范围匹配时，通常可以减少对核心代码的修改。</p>
+</li>
+<li><p>符合契约的扩展仍需满足版本、生命周期、并发和错误处理等约定，不能理解为任何扩展均无需了解运行约束。</p>
+</li>
+<li><p>扩展点是一种减少核心修改的方式；配置、组合和服务编排等也可能实现功能扩展。</p>
+</li>
+<li><p>系统开发时，提炼出扩展点，也是系统中各个功能模块抽象度较高的一种表现；</p>
+</li>
+</ol>
+<h3 id="2-2-扩展点的优点"><a href="#2-2-扩展点的优点" class="headerlink" title="2.2 扩展点的优点"></a>2.2 扩展点的优点</h3><ol>
+<li><p>符合开闭原则</p>
+</li>
+<li><p>框架的Core是稳定的，扩展已有的功能更简单，只需要两步：<br>1）开发新扩展功能；<br>2）加入运行时依赖；</p>
+</li>
+<li><p>Core能否独立运行取决于是否提供默认实现；扩展接口可以限定能力范围，但仍需控制实现错误、资源开销和兼容性对Core的影响。</p>
+</li>
+</ol>
+<h3 id="2-3-如何设计扩展点"><a href="#2-3-如何设计扩展点" class="headerlink" title="2.3 如何设计扩展点"></a>2.3 如何设计扩展点</h3><ol>
+<li><p>首先要明白要扩展什么？</p>
+</li>
+<li><p>抽象出要扩展的接口</p>
+</li>
+<li><p>写出扩展加载逻辑等Core逻辑，这个最小的内核，可以独立运行。<br> 常见的扩展点的加载逻辑有：<br> 1）Java JDK SPI；<br> 2）Spring SPI;<br> 3）eclipse 扩展点；</p>
+</li>
+</ol>
+<h3 id="2-4-EDI中的扩展点"><a href="#2-4-EDI中的扩展点" class="headerlink" title="2.4 EDI中的扩展点"></a>2.4 EDI中的扩展点</h3><ol>
+<li><p>Flow的结点支持扩展；</p>
+</li>
+<li><p>日志框架支持扩展；</p>
+</li>
+<li><p>RPC框架支持扩展；</p>
+</li>
+<li><p>DT支持的协议是扩展的，目前支持X12，Edifact；</p>
+</li>
+<li><p>DT的功能结点也是扩展的；</p>
+</li>
+</ol>
+</div><!--!--></article></div><!--!--><nav class="post-navigation mt-4 level is-mobile"><div class="level-start"><a class="article-nav-prev level level-item link-muted" href="/2020/03/25/%E8%B4%A3%E4%BB%BB%E9%93%BE%E4%B8%8E%E6%8B%A6%E6%88%AA%E5%99%A8%EF%BC%9AFilter%E3%80%81Interceptor%E5%92%8C%E5%8C%85%E8%A3%85%E6%A8%A1%E5%BC%8F/"><i class="level-item fas fa-chevron-left"></i><span class="level-item">责任链与拦截器：Filter、Interceptor和包装模式</span></a></div><div class="level-end"><a class="article-nav-next level level-item link-muted" href="/2020/03/20/FluentAPI%E8%AE%BE%E8%AE%A1%EF%BC%9A%E8%AF%AD%E5%8F%A5%E5%B1%82%E7%BA%A7%E4%B8%8E%E8%BF%94%E5%9B%9E%E7%B1%BB%E5%9E%8B/"><span class="level-item">FluentAPI设计：语句层级与返回类型</span><i class="level-item fas fa-chevron-right"></i></a></div></nav><div class="card" id="comments"><div class="card-content"><h3 class="title is-5">评论</h3><script src="https://giscus.app/client.js" repo="kivihub/kivihub-blog" data-repo="kivihub/kivihub-blog" data-repo-id="MDEwOlJlcG9zaXRvcnkzMjk3MjM2NDk=" data-category-id="DIC_kwDOE6cvAc4CmtLD" data-category="Announcements" data-mapping="pathname" data-strict="0" data-reactions-enabled="0" data-emit-metadata="0" data-input-position="top" data-theme="noborder_light" data-lang="zh-CN" data-loading="lazy" crossorigin="anonymous" async></script></div></div></div><div class="column column-left is-4-tablet is-4-desktop is-4-widescreen  order-1 is-sticky"><div class="card widget" id="toc" data-type="toc"><div class="card-content"><div class="menu"><h3 class="menu-label">目录</h3><ul class="menu-list"><li><a class="level is-mobile" href="#1-模块命名与职责"><span class="level-left"><span class="level-item">1 模块命名与职责</span></span></a><ul class="menu-list"><ul class="menu-list"><li><a class="level is-mobile" href="#1-1-项目是一个自运行的平台，service-as-平台"><span class="level-left"><span class="level-item">1.1 项目是一个自运行的平台，service as 平台</span></span></a></li><li><a class="level is-mobile" href="#1-2-项目常被以一种规范而依赖，调用，service-as-客户端-服务端"><span class="level-left"><span class="level-item">1.2 项目常被以一种规范而依赖，调用，service as 客户端/服务端</span></span></a></li></ul><li><a class="level is-mobile" href="#1-3-命名与契约"><span class="level-left"><span class="level-item">1.3 命名与契约</span></span></a></li></ul></li><li><a class="level is-mobile" href="#2-扩展契约与装配"><span class="level-left"><span class="level-item">2 扩展契约与装配</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#2-1-什么是扩展点"><span class="level-left"><span class="level-item">2.1 什么是扩展点</span></span></a></li><li><a class="level is-mobile" href="#2-2-扩展点的优点"><span class="level-left"><span class="level-item">2.2 扩展点的优点</span></span></a></li><li><a class="level is-mobile" href="#2-3-如何设计扩展点"><span class="level-left"><span class="level-item">2.3 如何设计扩展点</span></span></a></li><li><a class="level is-mobile" href="#2-4-EDI中的扩展点"><span class="level-left"><span class="level-item">2.4 EDI中的扩展点</span></span></a></li></ul></li></ul></div></div><script src="/js/toc.js" defer></script></div></div><!--!--></div></div></section><footer class="footer"><div class="container"><div class="level"><div class="level-start"><a class="footer-logo is-block mb-2" href="/">Kivi&#039;s Blog</a><p class="is-size-7"><span>&copy; 2026 Kivi</span>  Powered by <a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> &amp; <a href="https://github.com/ppoffice/hexo-theme-icarus" target="_blank" rel="noopener">Icarus</a><br><span id="busuanzi_container_site_uv">共<span id="busuanzi_value_site_uv">0</span>个访客</span></p><p class="is-size-7">非学无以广才，非志无以成学</p></div><div class="level-end"><div class="field has-addons"><p class="control"><a class="button is-transparent is-large" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a></p></div></div></div></div></footer><script src="https://cdn.jsdelivr.net/npm/jquery@3.3.1/dist/jquery.min.js"></script><script src="https://cdn.jsdelivr.net/npm/moment@2.22.2/min/moment-with-locales.min.js"></script><script src="https://cdn.jsdelivr.net/npm/clipboard@2.0.4/dist/clipboard.min.js" defer></script><script>moment.locale("zh-cn");</script><script>var IcarusThemeSettings = {
+            article: {
+                highlight: {
+                    clipboard: true,
+                    fold: 'unfolded'
+                }
+            }
+        };</script><script data-pjax src="/js/column.js"></script><script src="/js/animation.js"></script><a id="back-to-top" title="回到顶端" href="javascript:;"><i class="fas fa-chevron-up"></i></a><script data-pjax src="/js/back_to_top.js" defer></script><!--!--><script src="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/js/lightgallery.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/js/jquery.justifiedGallery.min.js" defer></script><script>window.addEventListener("load", () => {
+            if (typeof $.fn.lightGallery === 'function') {
+                $('.article').lightGallery({ selector: '.gallery-item' });
+            }
+            if (typeof $.fn.justifiedGallery === 'function') {
+                if ($('.justified-gallery > p > .gallery-item').length) {
+                    $('.justified-gallery > p > .gallery-item').unwrap();
+                }
+                $('.justified-gallery').justifiedGallery();
+            }
+        });</script><script src="https://cdn.jsdelivr.net/npm/pjax@0.2.8/pjax.min.js"></script><script src="/js/pjax.js"></script><!--!--><!--!--><!--!--><script data-pjax src="/js/main.js" defer></script><div class="searchbox"><div class="searchbox-container"><div class="searchbox-header"><div class="searchbox-input-container"><input class="searchbox-input" type="text" placeholder="想要查找什么..."></div><a class="searchbox-close" href="javascript:;">×</a></div><div class="searchbox-body"></div></div></div><script data-pjax src="/js/insight.js" defer></script><script data-pjax>document.addEventListener('DOMContentLoaded', function () {
+            loadInsight({"contentUrl":"/content.json"}, {"hint":"想要查找什么...","untitled":"(无标题)","posts":"文章","pages":"页面","categories":"分类","tags":"标签"});
+        });</script></body></html>

@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><title>Kivi's Blog</title><link rel="manifest" href="/manifest.json"><meta name="application-name" content="Kivi&#039;s Blog"><meta name="msapplication-TileImage" content="/about/github.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kivi&#039;s Blog"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="先配置身份、忽略规则和远程仓库，再阅读refspec映射及认证、远程分支清理案例。规则文件、仓库引用和凭据作用分别判断。"><meta property="og:type" content="blog"><meta property="og:title" content="Git配置与远程协作：忽略规则、认证与refspec"><meta property="og:url" content="https://kivihub.github.io/2018/01/18/Git%E9%85%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%BF%BD%E7%95%A5%E8%A7%84%E5%88%99%E3%80%81%E8%AE%A4%E8%AF%81%E4%B8%8Erefspec/"><meta property="og:site_name" content="Kivi&#039;s Blog"><meta property="og:description" content="先配置身份、忽略规则和远程仓库，再阅读refspec映射及认证、远程分支清理案例。规则文件、仓库引用和凭据作用分别判断。"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="https://kivihub.github.io/thumbnail/Git%E9%85%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%BF%BD%E7%95%A5%E8%A7%84%E5%88%99%E3%80%81%E8%AE%A4%E8%AF%81%E4%B8%8Erefspec/1240-20210115032456960.png"><meta property="article:published_time" content="2018-01-18T14:40:00.000Z"><meta property="article:modified_time" content="2026-12-07T10:18:54.913Z"><meta property="article:author" content="Kivi"><meta property="article:tag" content="Blog"><meta property="twitter:card" content="summary"><meta property="twitter:image:src" content="https://kivihub.github.io/thumbnail/Git%E9%85%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%BF%BD%E7%95%A5%E8%A7%84%E5%88%99%E3%80%81%E8%AE%A4%E8%AF%81%E4%B8%8Erefspec/1240-20210115032456960.png"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://kivihub.github.io/2018/01/18/Git%E9%85%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%BF%BD%E7%95%A5%E8%A7%84%E5%88%99%E3%80%81%E8%AE%A4%E8%AF%81%E4%B8%8Erefspec/"},"headline":"Git配置与远程协作：忽略规则、认证与refspec","image":["https://kivihub.github.io/thumbnail/Git%E9%85%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%BF%BD%E7%95%A5%E8%A7%84%E5%88%99%E3%80%81%E8%AE%A4%E8%AF%81%E4%B8%8Erefspec/1240-20210115032456960.png"],"datePublished":"2018-01-18T14:40:00.000Z","dateModified":"2026-12-07T10:18:54.913Z","author":{"@type":"Person","name":"Kivi"},"publisher":{"@type":"Organization","name":"Kivi's Blog","logo":{"@type":"ImageObject"}},"description":"先配置身份、忽略规则和远程仓库，再阅读refspec映射及认证、远程分支清理案例。规则文件、仓库引用和凭据作用分别判断。"}</script><link rel="canonical" href="https://kivihub.github.io/2018/01/18/Git%E9%85%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%BF%BD%E7%95%A5%E8%A7%84%E5%88%99%E3%80%81%E8%AE%A4%E8%AF%81%E4%B8%8Erefspec/"><link rel="icon" href="/about/github.png"><link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.0.0/css/all.css"><link data-pjax rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.7.0/styles/atom-one-light.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;600&amp;family=Source+Code+Pro"><link data-pjax rel="stylesheet" href="/css/default.css"><style>body>.footer,body>.navbar,body>.section{opacity:0}</style><!--!--><script src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" defer></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/css/lightgallery.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/css/justifiedGallery.min.css"><!--!--><style>.pace{-webkit-pointer-events:none;pointer-events:none;-webkit-user-select:none;-moz-user-select:none;user-select:none}.pace-inactive{display:none}.pace .pace-progress{background:#3273dc;position:fixed;z-index:2000;top:0;right:100%;width:100%;height:2px}</style><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><script>var _hmt = _hmt || [];
+        (function() {
+            var hm = document.createElement("script");
+            hm.src = "//hm.baidu.com/hm.js?18875f49bd2f905d572a26a7796c193b";
+            var s = document.getElementsByTagName("script")[0];
+            s.parentNode.insertBefore(hm, s);
+        })();</script><script src="https://www.googletagmanager.com/gtag/js?id=G-H16FQ6QJL5" async></script><script>window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+    
+        gtag('config', 'G-H16FQ6QJL5');</script><!-- hexo injector head_end start --><script>
+  (function () {
+      function switchTab() {
+          if (!location.hash) {
+            return;
+          }
+
+          const id = '#' + CSS.escape(location.hash.substring(1));
+          const $tabMenu = document.querySelector(`.tabs a[href="${id}"]`);
+          if (!$tabMenu) {
+            return;
+          }
+
+          const $tabMenuContainer = $tabMenu.parentElement.parentElement;
+          Array.from($tabMenuContainer.children).forEach($menu => $menu.classList.remove('is-active'));
+          Array.from($tabMenuContainer.querySelectorAll('a'))
+              .map($menu => document.getElementById($menu.getAttribute("href").substring(1)))
+              .forEach($content => $content.classList.add('is-hidden'));
+
+          if ($tabMenu) {
+              $tabMenu.parentElement.classList.add('is-active');
+          }
+          const $activeTab = document.querySelector(id);
+          if ($activeTab) {
+              $activeTab.classList.remove('is-hidden');
+          }
+      }
+      switchTab();
+      window.addEventListener('hashchange', switchTab, false);
+  })();
+  </script><!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head><body class="is-2-column"><nav class="navbar navbar-main"><div class="container navbar-container"><div class="navbar-brand justify-content-center"><a class="navbar-item navbar-logo" href="/">Kivi&#039;s Blog</a></div><div class="navbar-menu"><div class="navbar-start"><a class="navbar-item" href="/">首页</a><a class="navbar-item" href="/categories">分类</a><a class="navbar-item" href="/catalog">目录</a><a class="navbar-item" href="/about">留言板</a></div><div class="navbar-end"><a class="navbar-item" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a><a class="navbar-item is-hidden-tablet catalogue" title="目录" href="javascript:;"><i class="fas fa-list-ul"></i></a><a class="navbar-item search" title="搜索" href="javascript:;"><i class="fas fa-search"></i></a></div></div></div></nav><section class="section"><div class="container"><div class="columns"><div class="column order-2 column-main is-8-tablet is-8-desktop is-8-widescreen"><div class="card"><article class="card-content article" role="article"><div class="article-meta is-size-7 is-uppercase level is-mobile"><div class="level-left"><span class="level-item"><time dateTime="2018-01-18T14:40:00.000Z" title="1/18/2018, 10:40:00 PM">2018-01-18</time>发表</span><span class="level-item"><a class="link-muted" href="/categories/%E7%A0%94%E5%8F%91%E5%B7%A5%E5%85%B7/">研发工具</a><span> / </span><a class="link-muted" href="/categories/%E7%A0%94%E5%8F%91%E5%B7%A5%E5%85%B7/Git/">Git</a></span><span class="level-item">16 分钟读完 (大约2358个字)</span><span class="level-item" id="busuanzi_container_page_pv"><span id="busuanzi_value_page_pv">0</span>次访问</span></div></div><h1 class="title is-3 is-size-4-mobile">Git配置与远程协作：忽略规则、认证与refspec</h1><div class="content"><!-- date: 2018.01.18 22:40 -->
+
+<p>先配置身份、忽略规则和远程仓库，再阅读refspec映射及认证、远程分支清理案例。规则文件、仓库引用和凭据作用分别判断。</p>
+<p><a id="source-21-1"></a></p>
+<span id="more"></span>
+
+<h2 id="1-Git配置"><a href="#1-Git配置" class="headerlink" title="1 Git配置"></a>1 Git配置</h2><p>原记录日期：2018.01.29 23:47。</p>
+<h3 id="1-1-配置gitconfig"><a href="#1-1-配置gitconfig" class="headerlink" title="1.1 配置gitconfig"></a>1.1 配置gitconfig</h3><p>用户可以通过配置git的config文件定义和保存偏好，config文件有多个对应不用的作用域，且优先级高的会覆盖低的：</p>
+<h4 id="1-1-1-三个作用域"><a href="#1-1-1-三个作用域" class="headerlink" title="1.1.1 三个作用域"></a>1.1.1 三个作用域</h4><table>
+<thead>
+<tr>
+<th align="left">config路径</th>
+<th align="left">作用域</th>
+<th align="left">配置命令</th>
+<th align="left">优先级</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>project</code>&#x2F;.git&#x2F;config</td>
+<td align="left"><code>project</code>项目</td>
+<td align="left">git config (–local 缺省参数)</td>
+<td align="left">高</td>
+</tr>
+<tr>
+<td align="left">~&#x2F;.gitconfig</td>
+<td align="left">当前用户</td>
+<td align="left">git config –global</td>
+<td align="left">中</td>
+</tr>
+<tr>
+<td align="left">&#x2F;etc&#x2F;gitconfig</td>
+<td align="left">本机所有用户</td>
+<td align="left">git config –system</td>
+<td align="left">低</td>
+</tr>
+</tbody></table>
+<h4 id="1-1-2-配置操作"><a href="#1-1-2-配置操作" class="headerlink" title="1.1.2 配置操作"></a>1.1.2 配置操作</h4><p>1）查看配置文档：<code>git help config</code></p>
+<p>2）查看已有配置</p>
+<table>
+<thead>
+<tr>
+<th align="left">命令</th>
+<th align="left">结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">git config -l</td>
+<td align="left">显示所有级别的配置内容(按由低到高的优先级<br>排列)，即多个重复项中最后一项生效</td>
+</tr>
+<tr>
+<td align="left">git config –local -l</td>
+<td align="left">显示本项目的配置内容</td>
+</tr>
+<tr>
+<td align="left">git config –global -l</td>
+<td align="left">显示当前用户的配置内容</td>
+</tr>
+<tr>
+<td align="left">git config –system -l</td>
+<td align="left">显示本机所有用户的配置内容</td>
+</tr>
+<tr>
+<td align="left">git config –<em>scope key</em></td>
+<td align="left">显示指定作用域的指定key的值，<br>例如:git config –global user.name</td>
+</tr>
+</tbody></table>
+<p>3）配置config</p>
+<table>
+<thead>
+<tr>
+<th align="left">配置方式</th>
+<th align="left">操作</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">命令配置</td>
+<td align="left">例如：git config –global user.name “kivi”</td>
+</tr>
+<tr>
+<td align="left">编辑config文件</td>
+<td align="left">例如：vim ~&#x2F;.gitconfig</td>
+</tr>
+</tbody></table>
+<h4 id="1-1-3-配置实例"><a href="#1-1-3-配置实例" class="headerlink" title="1.1.3 配置实例"></a>1.1.3 配置实例</h4><p>要正确使用git，只要简单配置如下即可：</p>
+<p><em>git config –global user.name “kivi”</em></p>
+<p><em>git config –global user.email <a href="mailto:&#x73;&#104;&#x69;&#x63;&#104;&#101;&#x6e;&#103;&#x79;&#x78;&#x40;&#115;&#105;&#110;&#97;&#x2e;&#99;&#x6f;&#109;">shichengyx@sina.com</a></em></p>
+<h3 id="1-2-配置忽略文件"><a href="#1-2-配置忽略文件" class="headerlink" title="1.2 配置忽略文件"></a>1.2 配置忽略文件</h3><p>git可以配置忽略文件来忽略工作区的指定文件，例如Java项目可通过配置忽略文件来禁止class文件上传到git仓库。</p>
+<h4 id="1-2-1-两个配置文件"><a href="#1-2-1-两个配置文件" class="headerlink" title="1.2.1 两个配置文件"></a>1.2.1 两个配置文件</h4><p>下面介绍两种常见的仓库内忽略来源；此外也可配置core.excludesFile等全局规则。<strong>.gitignore</strong>和<strong>exclude</strong>文件，Git根据两个文件的内容忽略相应文件。</p>
+<p>1）<strong>.gitignore</strong>隶属于工作区，是项目的一个文件，被Git版本管理（同其他文件一样以blob对象的形式存储在.git&#x2F;objects&#x2F;目录下）。<strong>适合配置项目公开的忽略文件，其他开发者可见</strong></p>
+<p>2）<strong>exclude</strong>文件位于.git&#x2F;info&#x2F;exclude，不属于项目，不被Git版本管理。<strong>适合配置本地的忽略文件，其他开发者不可见</strong></p>
+<h4 id="1-2-2-语法规则"><a href="#1-2-2-语法规则" class="headerlink" title="1.2.2 语法规则"></a>1.2.2 语法规则</h4><blockquote>
+<p>git help gitignore 查看详细规则</p>
+</blockquote>
+<p>1）<code>#</code>起始的行为注释行</p>
+<p>2）绝对路径和相对路径</p>
+<ul>
+<li>绝对路径：以<code>/</code>起始的路径，例如：<code>/bin/</code>仅忽略根目录下的bin文件下的文件。</li>
+<li>相对路径：非<code>/</code>起始的路径，例如：<code>bin/</code>忽略任意层级下的bin文件夹下的文件</li>
+</ul>
+<p>3）忽略文件还是目录？</p>
+<ul>
+<li>folderA&#x2F;name：忽略folderA下的<code>name</code>文件和文件夹。</li>
+<li>folderA&#x2F;name&#x2F;：忽略folderA下的<code>name</code>文件夹。</li>
+</ul>
+<p>4）特殊字符：<code>！</code>、<code>?</code>、<code>*</code>、<code>**</code>和<code>[]</code></p>
+<ul>
+<li><code>!</code>：排除</li>
+<li><code>?</code>：匹配任意一个字符【类似regex的<code>.</code>】<ul>
+<li><code>*</code>：匹配不含路径分隔符的字符；<code>**</code>在规定位置支持跨目录匹配，不能简单按Linux&#x2F;Windows区分为相同或不同</li>
+<li><code>**</code>：匹配任意层级目录【类似regex的<code>.*</code>】</li>
+<li><code>[]</code>：匹配一个字符组【等同regex的<code>[]</code>】</li>
+</ul>
+</li>
+</ul>
+<h4 id="1-2-3-配置gitignore"><a href="#1-2-3-配置gitignore" class="headerlink" title="1.2.3 配置gitignore"></a>1.2.3 配置gitignore</h4><p><code>vim .gitignore</code></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"># 忽略以.o、.a结尾的名称</span><br><span class="line">*.[oa]</span><br><span class="line"># 忽略HTML文件，但保留foo.html</span><br><span class="line">*.html</span><br><span class="line">!foo.html</span><br><span class="line"># 仅忽略根bin目录中的class文件</span><br><span class="line">/bin/*.class</span><br><span class="line"># 忽略任意层级的lib目录</span><br><span class="line">lib/</span><br><span class="line"># 匹配target直接子目录文件与doc任意层级文本</span><br><span class="line">target/*.jar</span><br><span class="line">doc/**/*.txt</span><br></pre></td></tr></table></figure>
+
+<h4 id="1-2-4-配置exclude"><a href="#1-2-4-配置exclude" class="headerlink" title="1.2.4 配置exclude"></a>1.2.4 配置exclude</h4><p><code>vim .git/info/exclude</code>，参考.gitignore配置。</p>
+<h3 id="1-3-配置远程仓库"><a href="#1-3-配置远程仓库" class="headerlink" title="1.3 配置远程仓库"></a>1.3 配置远程仓库</h3><h4 id="1-3-1-远程仓库"><a href="#1-3-1-远程仓库" class="headerlink" title="1.3.1 远程仓库"></a>1.3.1 远程仓库</h4><blockquote>
+<p>Git通过远程仓库的方式进行团队协作开发。<br>远程仓库是指托管到网络上的项目仓库，有权限的项目成员可通过拉取和推送操作来协同开发。</p>
+</blockquote>
+<h5 id="1-3-1-1-管理远程仓库"><a href="#1-3-1-1-管理远程仓库" class="headerlink" title="1.3.1.1 管理远程仓库"></a>1.3.1.1 管理远程仓库</h5><p><img src="/2018/01/18/Git%E9%85%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%BF%BD%E7%95%A5%E8%A7%84%E5%88%99%E3%80%81%E8%AE%A4%E8%AF%81%E4%B8%8Erefspec/pic/1240-20210115032456960.png" alt="管理远程仓库"></p>
+<h5 id="1-3-1-2-拉取（fetch-pull）和推送（push）"><a href="#1-3-1-2-拉取（fetch-pull）和推送（push）" class="headerlink" title="1.3.1.2 拉取（fetch&#x2F;pull）和推送（push）"></a>1.3.1.2 拉取（fetch&#x2F;pull）和推送（push）</h5><p><img src="/2018/01/18/Git%E9%85%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%BF%BD%E7%95%A5%E8%A7%84%E5%88%99%E3%80%81%E8%AE%A4%E8%AF%81%E4%B8%8Erefspec/pic/1240-20210115032457067.png" alt="git pull 和 git push的数据流向"></p>
+<p>1、命令：<code>git fetch [repository] [remote-branch]:[local-branch]</code></p>
+<p><img src="/2018/01/18/Git%E9%85%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%BF%BD%E7%95%A5%E8%A7%84%E5%88%99%E3%80%81%E8%AE%A4%E8%AF%81%E4%B8%8Erefspec/pic/1240-20210115032456920.png" alt="git fetch"></p>
+<p>2、命令：<code>git pull</code>先fetch，再根据配置或参数merge&#x2F;rebase，或仅允许快进；默认方式需要查看实际配置。即先把远程分支fetch到本地，然后和当前分支合并（分支合并将在分支章节详细说明）。</p>
+<p>3、命令：<code>git push [repository] [local-branch]:[remote-branch]</code>。</p>
+<p>若执行：<code>git push origin master:master</code>，结果为：</p>
+<p>1）更新远程origin仓库的refs&#x2F;heads&#x2F;master分支。</p>
+<p>2）更新本地仓库的refs&#x2F;remotes&#x2F;origin&#x2F;master分支。</p>
+<p><img src="/2018/01/18/Git%E9%85%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%BF%BD%E7%95%A5%E8%A7%84%E5%88%99%E3%80%81%E8%AE%A4%E8%AF%81%E4%B8%8Erefspec/pic/1240-20210115032457121.png" alt="git push"></p>
+<h4 id="1-3-2-配置远程仓库"><a href="#1-3-2-配置远程仓库" class="headerlink" title="1.3.2 配置远程仓库"></a>1.3.2 配置远程仓库</h4><h5 id="1-3-2-1-两个相关命令"><a href="#1-3-2-1-两个相关命令" class="headerlink" title="1.3.2.1 两个相关命令"></a>1.3.2.1 两个相关命令</h5><figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">// 设置跟踪分支</span><br><span class="line">git branch (--set-upstream-to=&lt;upstream&gt; | -u &lt;upstream&gt;) [&lt;branchname&gt;]</span><br><span class="line"></span><br><span class="line">// 取消跟踪分支</span><br><span class="line">git branch --unset-upstream [&lt;branchname&gt;]</span><br></pre></td></tr></table></figure>
+
+<h5 id="1-3-2-2-gitconfig文件"><a href="#1-3-2-2-gitconfig文件" class="headerlink" title="1.3.2.2 .gitconfig文件"></a>1.3.2.2 .gitconfig文件</h5><p>1）<code>git init</code></p>
+<figure class="highlight properties"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">[core]</span></span><br><span class="line">        <span class="attr">repositoryformatversion</span> = <span class="string">0</span></span><br><span class="line">        <span class="attr">filemode</span> = <span class="string">true</span></span><br><span class="line">        <span class="attr">bare</span> = <span class="string">false</span></span><br><span class="line">        <span class="attr">logallrefupdates</span> = <span class="string">true</span></span><br></pre></td></tr></table></figure>
+
+<p>2）<code>git remote add origin git@git.jd.com:wangqiwei7/git-test.git</code></p>
+<figure class="highlight properties"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">[core]</span></span><br><span class="line">        <span class="attr">repositoryformatversion</span> = <span class="string">0</span></span><br><span class="line">        <span class="attr">filemode</span> = <span class="string">true</span></span><br><span class="line">        <span class="attr">bare</span> = <span class="string">false</span></span><br><span class="line">        <span class="attr">logallrefupdates</span> = <span class="string">true</span></span><br><span class="line"><span class="attr">[remote</span> <span class="string">&quot;origin&quot;]</span></span><br><span class="line">        <span class="attr">url</span> = <span class="string">git@git.jd.com:wangqiwei7/git-test.git</span></span><br><span class="line">        <span class="attr">fetch</span> = <span class="string">+refs/heads/*:refs/remotes/origin/*</span></span><br></pre></td></tr></table></figure>
+
+<p>3）<code>git branch -u origin/dev dev</code></p>
+<figure class="highlight properties"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">[core]</span></span><br><span class="line">        <span class="attr">repositoryformatversion</span> = <span class="string">0</span></span><br><span class="line">        <span class="attr">filemode</span> = <span class="string">true</span></span><br><span class="line">        <span class="attr">bare</span> = <span class="string">false</span></span><br><span class="line">        <span class="attr">logallrefupdates</span> = <span class="string">true</span></span><br><span class="line"><span class="attr">[remote</span> <span class="string">&quot;origin&quot;]</span></span><br><span class="line">        <span class="attr">url</span> = <span class="string">git@git.jd.com:wangqiwei7/git-test.git</span></span><br><span class="line">        <span class="attr">fetch</span> = <span class="string">+refs/heads/*:refs/remotes/origin/*</span></span><br><span class="line"><span class="attr">[branch</span> <span class="string">&quot;dev&quot;]</span></span><br><span class="line">        <span class="attr">remote</span> = <span class="string">origin</span></span><br><span class="line">        <span class="attr">merge</span> = <span class="string">refs/heads/dev</span></span><br></pre></td></tr></table></figure>
+
+<p>4）<code>git branch --unset-upstream dev</code></p>
+<figure class="highlight properties"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">[core]</span></span><br><span class="line">        <span class="attr">repositoryformatversion</span> = <span class="string">0</span></span><br><span class="line">        <span class="attr">filemode</span> = <span class="string">true</span></span><br><span class="line">        <span class="attr">bare</span> = <span class="string">false</span></span><br><span class="line">        <span class="attr">logallrefupdates</span> = <span class="string">true</span></span><br><span class="line"><span class="attr">[remote</span> <span class="string">&quot;origin&quot;]</span></span><br><span class="line">        <span class="attr">url</span> = <span class="string">git@git.jd.com:wangqiwei7/git-test.git</span></span><br><span class="line">        <span class="attr">fetch</span> = <span class="string">+refs/heads/*:refs/remotes/origin/*</span></span><br></pre></td></tr></table></figure>
+
+
+
+<p><a id="source-25-8"></a></p>
+<h2 id="2-引用规格（refspec）"><a href="#2-引用规格（refspec）" class="headerlink" title="2 引用规格（refspec）"></a>2 引用规格（refspec）</h2><p>原记录日期：2018.01.18 22:40。</p>
+<h3 id="2-1-引用规格（refspec）"><a href="#2-1-引用规格（refspec）" class="headerlink" title="2.1 引用规格（refspec）"></a>2.1 引用规格（refspec）</h3><p>引用规格指的是远程仓库分支和本地分支的映射，可表示为<code>&lt;src&gt;:&lt;dst&gt;</code>，这也暗示了数据流向为<code>src →  dst</code>。</p>
+<h4 id="2-1-1-fetch和push命令"><a href="#2-1-1-fetch和push命令" class="headerlink" title="2.1.1 fetch和push命令"></a>2.1.1 fetch和push命令</h4><figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_"># </span><span class="language-bash">两命令都包含引用规格（refspec）来指定数据流向。</span></span><br><span class="line">git fetch [remote repository] [remote branch]:[local branch]</span><br><span class="line">git push [remote repository] [local branch]:[remote branch]</span><br></pre></td></tr></table></figure>
+
+<h4 id="2-1-2-config文件配置refspec"><a href="#2-1-2-config文件配置refspec" class="headerlink" title="2.1.2 config文件配置refspec"></a>2.1.2 config文件配置refspec</h4><p>当使用缺省的fetch&#x2F;push命令时，Git会根据.git&#x2F;config中的refspec配置进行操作。</p>
+<p>I、当通过<code>git remote add</code>命令添加一个远程分支的同时，会在.git&#x2F;config文件中添加一个配置结点。</p>
+<p><img src="/2018/01/18/Git%E9%85%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%BF%BD%E7%95%A5%E8%A7%84%E5%88%99%E3%80%81%E8%AE%A4%E8%AF%81%E4%B8%8Erefspec/pic/1240-20210115031630801.png" alt="git remote add"></p>
+<p>fetch中的”+“是可选的，它告诉Git在不能fast-forward的情况下，也强制去更新它。此后执行<code>git fetch origin</code>这个缺省命令时，会拉取origin远程仓库的所有分支。</p>
+<p>II、可通过<code>git log origin/master</code>来查看从远程仓库fetch的master分支。</p>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_"># </span><span class="language-bash">以下三个命令是等价的，Git会把他们都扩展为refs/remotes/origin/master</span></span><br><span class="line">git log origin/master</span><br><span class="line">git log remotes/origin/master</span><br><span class="line">git log refs/remotes/origin/master</span><br></pre></td></tr></table></figure>
+
+<p>III、refspec指定分支映射</p>
+<ul>
+<li>可通过改写fetch行为<code>fetch = +refs/heads/master:refs/remotes/origin/mymaster</code>，指定把远程的master分支映射为本地的origin&#x2F;mymaster分支。</li>
+<li>也可指定多个映射，一次拉取多个指定分支。</li>
+</ul>
+<figure class="highlight properties"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">[remote</span> <span class="string">&quot;origin&quot;]</span></span><br><span class="line">      <span class="attr">url</span> = <span class="string">git@github.com:kivihub/test.git</span></span><br><span class="line">      <span class="attr">fetch</span> = <span class="string">+refs/heads/master:refs/remotes/origin/master</span></span><br><span class="line">      <span class="attr">fetch</span> = <span class="string">+refs/heads/experiment:refs/remotes/origin/experiment</span></span><br><span class="line">      <span class="attr">fetch</span> = <span class="string">+refs/heads/qa/*:refs/remotes/origin/qa/*</span></span><br></pre></td></tr></table></figure>
+
+<ul>
+<li>可同时指定push的refspec。若要把本地的master分支push到远程的qa&#x2F;master分支，可配置如下：</li>
+</ul>
+<figure class="highlight properties"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">[remote</span> <span class="string">&quot;origin&quot;]</span></span><br><span class="line">      <span class="attr">url</span> = <span class="string">git@github.com:kivihub/test.git</span></span><br><span class="line">      <span class="attr">fetch</span> = <span class="string">+refs/heads/master:refs/remotes/origin/master</span></span><br><span class="line">      <span class="attr">fetch</span> = <span class="string">+refs/heads/experiment:refs/remotes/origin/experiment</span></span><br><span class="line">      <span class="attr">fetch</span> = <span class="string">+refs/heads/qa/*:refs/remotes/origin/qa/*</span></span><br><span class="line">      <span class="attr">push</span> = <span class="string">refs/heads/master:refs/heads/qa/master</span></span><br></pre></td></tr></table></figure>
+
+<p>IV、删除远程分支<br>通过命令<code>git push origin :master</code>可以删除远程origin库的master分支。因为refspec的格式为<src>:<dst>，通过把<src>置空表示把远程分支变为空，也就是删除它。</p>
+<p><a id="source-44-1"></a></p>
+<h2 id="3-设置BC为Diff工具"><a href="#3-设置BC为Diff工具" class="headerlink" title="3 设置BC为Diff工具"></a>3 设置BC为Diff工具</h2><p>原记录日期：2018.04.16 10:23。</p>
+<h3 id="3-1-设置BC为Diff工具"><a href="#3-1-设置BC为Diff工具" class="headerlink" title="3.1 设置BC为Diff工具"></a>3.1 设置BC为Diff工具</h3><p>设置difftool为beyondCompare</p>
+<figure class="highlight properties"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># git配置文件增加如下配置即可</span></span><br><span class="line"><span class="attr">[diff]</span></span><br><span class="line">  <span class="attr">tool</span> = <span class="string">bc4</span></span><br><span class="line"><span class="attr">[difftool]</span></span><br><span class="line">  <span class="attr">prompt</span> = <span class="string">true</span></span><br><span class="line"><span class="attr">[difftool</span> <span class="string">&quot;bc4&quot;]</span></span><br><span class="line">  <span class="attr">cmd</span> = <span class="string">bcompare \&quot;$LOCAL\&quot; \&quot;$REMOTE\&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p><a id="source-44-2"></a></p>
+<h2 id="4-认证失败"><a href="#4-认证失败" class="headerlink" title="4 认证失败"></a>4 认证失败</h2><p>原记录日期：2018.04.16 10:23。</p>
+<h3 id="4-1-认证失败"><a href="#4-1-认证失败" class="headerlink" title="4.1 认证失败"></a>4.1 认证失败</h3><p>1）描述: 覆盖安装git-2.17.0-64-bit.exe后出现错误“fatal：Authentication failed for …”</p>
+<p>2）Git环境</p>
+<p><img src="/2018/01/18/Git%E9%85%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%BF%BD%E7%95%A5%E8%A7%84%E5%88%99%E3%80%81%E8%AE%A4%E8%AF%81%E4%B8%8Erefspec/pic/1240-20210115033158986.png" alt="git版本"></p>
+<p>3）错误信息</p>
+<p><img src="/2018/01/18/Git%E9%85%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%BF%BD%E7%95%A5%E8%A7%84%E5%88%99%E3%80%81%E8%AE%A4%E8%AF%81%E4%B8%8Erefspec/pic/1240-20210115033158996.png" alt="Authentication failed"></p>
+<p>4）原因：windows自动缓存了密码，在[控制面板] - [凭据管理器] - [Windows凭据]下，删除git凭据即可。</p>
+<p><a id="source-44-3"></a></p>
+<h2 id="5-删除远程分支失败"><a href="#5-删除远程分支失败" class="headerlink" title="5 删除远程分支失败"></a>5 删除远程分支失败</h2><p>原记录日期：2018.04.16 10:23。</p>
+<h3 id="5-1-删除远程分支失败"><a href="#5-1-删除远程分支失败" class="headerlink" title="5.1 删除远程分支失败"></a>5.1 删除远程分支失败</h3><h5 id="5-1-1-操作"><a href="#5-1-1-操作" class="headerlink" title="5.1.1 操作"></a>5.1.1 操作</h5><p>执行命令<code>git push origin :branchA</code>，出现异常“unable to delete remote ref does not exist”。</p>
+<h5 id="5-1-2-原因"><a href="#5-1-2-原因" class="headerlink" title="5.1.2 原因"></a>5.1.2 原因</h5><p>本地有远程分支的缓存，虽然远程已经不存在该分支，但本地执行<code>git branch -r</code>仍能看到。</p>
+<h5 id="5-1-3-解决方案"><a href="#5-1-3-解决方案" class="headerlink" title="5.1.3 解决方案"></a>5.1.3 解决方案</h5><p>执行命令<code>git fetch --prune origin</code>，更新本地分支缓存。</p>
+<p><img src="/2018/01/18/Git%E9%85%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%BF%BD%E7%95%A5%E8%A7%84%E5%88%99%E3%80%81%E8%AE%A4%E8%AF%81%E4%B8%8Erefspec/pic/1240-20210115033403305.png" alt="git help fetch"></p>
+<p><a id="source-1-21"></a></p>
+<h2 id="6-配置SSH登陆"><a href="#6-配置SSH登陆" class="headerlink" title="6 配置SSH登陆"></a>6 配置SSH登陆</h2><p>原记录日期：2020.08.19 09:00。</p>
+<h3 id="6-1-配置SSH登陆"><a href="#6-1-配置SSH登陆" class="headerlink" title="6.1 配置SSH登陆"></a>6.1 配置SSH登陆</h3><p>1）减少密码过期带来的困扰</p>
+<p>2）多平台认证更方便：git.jd.com,coding.jd.com,github.com</p>
+<h2 id="7-参考资料"><a href="#7-参考资料" class="headerlink" title="7 参考资料"></a>7 参考资料</h2><ol>
+<li><a target="_blank" rel="noopener" href="https://git-scm.com/book/zh/v1/%E8%87%AA%E5%AE%9A%E4%B9%89-Git-%E9%85%8D%E7%BD%AE-Git">自定义 Git - 配置 Git</a></li>
+<li>忽略规则主要影响未跟踪文件；已经跟踪的文件不会因添加.gitignore规则自动退出版本管理。以&#x2F;开头的模式相对于规则文件所在目录，不是操作系统绝对路径。配置还可能来自include、命令行和工作树作用域，部分多值配置不能用最后一项覆盖来概括。</li>
+<li><a target="_blank" rel="noopener" href="https://git-scm.com/docs/gitignore">gitignore规则</a></li>
+<li><a target="_blank" rel="noopener" href="https://git-scm.com/docs/git-fetch">git fetch</a></li>
+</ol>
+</div><!--!--></article></div><!--!--><nav class="post-navigation mt-4 level is-mobile"><div class="level-start"><a class="article-nav-prev level level-item link-muted" href="/2018/01/18/Git%E6%9A%82%E5%AD%98%E5%8C%BA%E4%B8%8E%E4%BB%93%E5%BA%93%E7%BB%93%E6%9E%84%EF%BC%9Aindex%E5%92%8C%E5%BA%95%E5%B1%82%E5%91%BD%E4%BB%A4/"><i class="level-item fas fa-chevron-left"></i><span class="level-item">Git暂存区与仓库结构：index和底层命令</span></a></div><div class="level-end"><a class="article-nav-next level level-item link-muted" href="/2018/01/15/Git%E6%97%A5%E5%B8%B8%E6%8F%90%E4%BA%A4%E4%B8%8E%E5%B7%AE%E5%BC%82%E6%9F%A5%E7%9C%8B/"><span class="level-item">Git日常提交与差异查看</span><i class="level-item fas fa-chevron-right"></i></a></div></nav><div class="card" id="comments"><div class="card-content"><h3 class="title is-5">评论</h3><script src="https://giscus.app/client.js" repo="kivihub/kivihub-blog" data-repo="kivihub/kivihub-blog" data-repo-id="MDEwOlJlcG9zaXRvcnkzMjk3MjM2NDk=" data-category-id="DIC_kwDOE6cvAc4CmtLD" data-category="Announcements" data-mapping="pathname" data-strict="0" data-reactions-enabled="0" data-emit-metadata="0" data-input-position="top" data-theme="noborder_light" data-lang="zh-CN" data-loading="lazy" crossorigin="anonymous" async></script></div></div></div><div class="column column-left is-4-tablet is-4-desktop is-4-widescreen  order-1 is-sticky"><div class="card widget" id="toc" data-type="toc"><div class="card-content"><div class="menu"><h3 class="menu-label">目录</h3><ul class="menu-list"><li><a class="level is-mobile" href="#1-Git配置"><span class="level-left"><span class="level-item">1 Git配置</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-1-配置gitconfig"><span class="level-left"><span class="level-item">1.1 配置gitconfig</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-1-1-三个作用域"><span class="level-left"><span class="level-item">1.1.1 三个作用域</span></span></a></li><li><a class="level is-mobile" href="#1-1-2-配置操作"><span class="level-left"><span class="level-item">1.1.2 配置操作</span></span></a></li><li><a class="level is-mobile" href="#1-1-3-配置实例"><span class="level-left"><span class="level-item">1.1.3 配置实例</span></span></a></li></ul></li><li><a class="level is-mobile" href="#1-2-配置忽略文件"><span class="level-left"><span class="level-item">1.2 配置忽略文件</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-2-1-两个配置文件"><span class="level-left"><span class="level-item">1.2.1 两个配置文件</span></span></a></li><li><a class="level is-mobile" href="#1-2-2-语法规则"><span class="level-left"><span class="level-item">1.2.2 语法规则</span></span></a></li><li><a class="level is-mobile" href="#1-2-3-配置gitignore"><span class="level-left"><span class="level-item">1.2.3 配置gitignore</span></span></a></li><li><a class="level is-mobile" href="#1-2-4-配置exclude"><span class="level-left"><span class="level-item">1.2.4 配置exclude</span></span></a></li></ul></li><li><a class="level is-mobile" href="#1-3-配置远程仓库"><span class="level-left"><span class="level-item">1.3 配置远程仓库</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-3-1-远程仓库"><span class="level-left"><span class="level-item">1.3.1 远程仓库</span></span></a></li><li><a class="level is-mobile" href="#1-3-2-配置远程仓库"><span class="level-left"><span class="level-item">1.3.2 配置远程仓库</span></span></a></li></ul></li></ul></li><li><a class="level is-mobile" href="#2-引用规格（refspec）"><span class="level-left"><span class="level-item">2 引用规格（refspec）</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#2-1-引用规格（refspec）"><span class="level-left"><span class="level-item">2.1 引用规格（refspec）</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#2-1-1-fetch和push命令"><span class="level-left"><span class="level-item">2.1.1 fetch和push命令</span></span></a></li><li><a class="level is-mobile" href="#2-1-2-config文件配置refspec"><span class="level-left"><span class="level-item">2.1.2 config文件配置refspec</span></span></a></li></ul></li></ul></li><li><a class="level is-mobile" href="#3-设置BC为Diff工具"><span class="level-left"><span class="level-item">3 设置BC为Diff工具</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#3-1-设置BC为Diff工具"><span class="level-left"><span class="level-item">3.1 设置BC为Diff工具</span></span></a></li></ul></li><li><a class="level is-mobile" href="#4-认证失败"><span class="level-left"><span class="level-item">4 认证失败</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#4-1-认证失败"><span class="level-left"><span class="level-item">4.1 认证失败</span></span></a></li></ul></li><li><a class="level is-mobile" href="#5-删除远程分支失败"><span class="level-left"><span class="level-item">5 删除远程分支失败</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#5-1-删除远程分支失败"><span class="level-left"><span class="level-item">5.1 删除远程分支失败</span></span></a></li></ul></li><li><a class="level is-mobile" href="#6-配置SSH登陆"><span class="level-left"><span class="level-item">6 配置SSH登陆</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#6-1-配置SSH登陆"><span class="level-left"><span class="level-item">6.1 配置SSH登陆</span></span></a></li></ul></li><li><a class="level is-mobile" href="#7-参考资料"><span class="level-left"><span class="level-item">7 参考资料</span></span></a></li></ul></div></div><script src="/js/toc.js" defer></script></div></div><!--!--></div></div></section><footer class="footer"><div class="container"><div class="level"><div class="level-start"><a class="footer-logo is-block mb-2" href="/">Kivi&#039;s Blog</a><p class="is-size-7"><span>&copy; 2026 Kivi</span>  Powered by <a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> &amp; <a href="https://github.com/ppoffice/hexo-theme-icarus" target="_blank" rel="noopener">Icarus</a><br><span id="busuanzi_container_site_uv">共<span id="busuanzi_value_site_uv">0</span>个访客</span></p><p class="is-size-7">非学无以广才，非志无以成学</p></div><div class="level-end"><div class="field has-addons"><p class="control"><a class="button is-transparent is-large" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a></p></div></div></div></div></footer><script src="https://cdn.jsdelivr.net/npm/jquery@3.3.1/dist/jquery.min.js"></script><script src="https://cdn.jsdelivr.net/npm/moment@2.22.2/min/moment-with-locales.min.js"></script><script src="https://cdn.jsdelivr.net/npm/clipboard@2.0.4/dist/clipboard.min.js" defer></script><script>moment.locale("zh-cn");</script><script>var IcarusThemeSettings = {
+            article: {
+                highlight: {
+                    clipboard: true,
+                    fold: 'unfolded'
+                }
+            }
+        };</script><script data-pjax src="/js/column.js"></script><script src="/js/animation.js"></script><a id="back-to-top" title="回到顶端" href="javascript:;"><i class="fas fa-chevron-up"></i></a><script data-pjax src="/js/back_to_top.js" defer></script><!--!--><script src="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/js/lightgallery.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/js/jquery.justifiedGallery.min.js" defer></script><script>window.addEventListener("load", () => {
+            if (typeof $.fn.lightGallery === 'function') {
+                $('.article').lightGallery({ selector: '.gallery-item' });
+            }
+            if (typeof $.fn.justifiedGallery === 'function') {
+                if ($('.justified-gallery > p > .gallery-item').length) {
+                    $('.justified-gallery > p > .gallery-item').unwrap();
+                }
+                $('.justified-gallery').justifiedGallery();
+            }
+        });</script><script src="https://cdn.jsdelivr.net/npm/pjax@0.2.8/pjax.min.js"></script><script src="/js/pjax.js"></script><!--!--><!--!--><!--!--><script data-pjax src="/js/main.js" defer></script><div class="searchbox"><div class="searchbox-container"><div class="searchbox-header"><div class="searchbox-input-container"><input class="searchbox-input" type="text" placeholder="想要查找什么..."></div><a class="searchbox-close" href="javascript:;">×</a></div><div class="searchbox-body"></div></div></div><script data-pjax src="/js/insight.js" defer></script><script data-pjax>document.addEventListener('DOMContentLoaded', function () {
+            loadInsight({"contentUrl":"/content.json"}, {"hint":"想要查找什么...","untitled":"(无标题)","posts":"文章","pages":"页面","categories":"分类","tags":"标签"});
+        });</script></body></html>

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><title>Kivi's Blog</title><link rel="manifest" href="/manifest.json"><meta name="application-name" content="Kivi&#039;s Blog"><meta name="msapplication-TileImage" content="/about/github.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kivi&#039;s Blog"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="合并原分享与笔记中的提交规范和TBD、GitFlow、GitHub Flow说明。保留原流程图和示例，将团队约定与Git命令语义分别阅读。"><meta property="og:type" content="blog"><meta property="og:title" content="Git工作流与提交规范"><meta property="og:url" content="https://kivihub.github.io/2018/03/04/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/"><meta property="og:site_name" content="Kivi&#039;s Blog"><meta property="og:description" content="合并原分享与笔记中的提交规范和TBD、GitFlow、GitHub Flow说明。保留原流程图和示例，将团队约定与Git命令语义分别阅读。"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="https://kivihub.github.io/thumbnail/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/link.png"><meta property="article:published_time" content="2018-03-04T07:30:00.000Z"><meta property="article:modified_time" content="2026-12-07T10:18:54.950Z"><meta property="article:author" content="Kivi"><meta property="article:tag" content="Blog"><meta property="twitter:card" content="summary"><meta property="twitter:image:src" content="https://kivihub.github.io/thumbnail/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/link.png"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://kivihub.github.io/2018/03/04/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/"},"headline":"Git工作流与提交规范","image":["https://kivihub.github.io/thumbnail/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/link.png"],"datePublished":"2018-03-04T07:30:00.000Z","dateModified":"2026-12-07T10:18:54.950Z","author":{"@type":"Person","name":"Kivi"},"publisher":{"@type":"Organization","name":"Kivi's Blog","logo":{"@type":"ImageObject"}},"description":"合并原分享与笔记中的提交规范和TBD、GitFlow、GitHub Flow说明。保留原流程图和示例，将团队约定与Git命令语义分别阅读。"}</script><link rel="canonical" href="https://kivihub.github.io/2018/03/04/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/"><link rel="icon" href="/about/github.png"><link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.0.0/css/all.css"><link data-pjax rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.7.0/styles/atom-one-light.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;600&amp;family=Source+Code+Pro"><link data-pjax rel="stylesheet" href="/css/default.css"><style>body>.footer,body>.navbar,body>.section{opacity:0}</style><!--!--><script src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" defer></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/css/lightgallery.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/css/justifiedGallery.min.css"><!--!--><style>.pace{-webkit-pointer-events:none;pointer-events:none;-webkit-user-select:none;-moz-user-select:none;user-select:none}.pace-inactive{display:none}.pace .pace-progress{background:#3273dc;position:fixed;z-index:2000;top:0;right:100%;width:100%;height:2px}</style><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><script>var _hmt = _hmt || [];
+        (function() {
+            var hm = document.createElement("script");
+            hm.src = "//hm.baidu.com/hm.js?18875f49bd2f905d572a26a7796c193b";
+            var s = document.getElementsByTagName("script")[0];
+            s.parentNode.insertBefore(hm, s);
+        })();</script><script src="https://www.googletagmanager.com/gtag/js?id=G-H16FQ6QJL5" async></script><script>window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+    
+        gtag('config', 'G-H16FQ6QJL5');</script><!-- hexo injector head_end start --><script>
+  (function () {
+      function switchTab() {
+          if (!location.hash) {
+            return;
+          }
+
+          const id = '#' + CSS.escape(location.hash.substring(1));
+          const $tabMenu = document.querySelector(`.tabs a[href="${id}"]`);
+          if (!$tabMenu) {
+            return;
+          }
+
+          const $tabMenuContainer = $tabMenu.parentElement.parentElement;
+          Array.from($tabMenuContainer.children).forEach($menu => $menu.classList.remove('is-active'));
+          Array.from($tabMenuContainer.querySelectorAll('a'))
+              .map($menu => document.getElementById($menu.getAttribute("href").substring(1)))
+              .forEach($content => $content.classList.add('is-hidden'));
+
+          if ($tabMenu) {
+              $tabMenu.parentElement.classList.add('is-active');
+          }
+          const $activeTab = document.querySelector(id);
+          if ($activeTab) {
+              $activeTab.classList.remove('is-hidden');
+          }
+      }
+      switchTab();
+      window.addEventListener('hashchange', switchTab, false);
+  })();
+  </script><!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head><body class="is-2-column"><nav class="navbar navbar-main"><div class="container navbar-container"><div class="navbar-brand justify-content-center"><a class="navbar-item navbar-logo" href="/">Kivi&#039;s Blog</a></div><div class="navbar-menu"><div class="navbar-start"><a class="navbar-item" href="/">首页</a><a class="navbar-item" href="/categories">分类</a><a class="navbar-item" href="/catalog">目录</a><a class="navbar-item" href="/about">留言板</a></div><div class="navbar-end"><a class="navbar-item" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a><a class="navbar-item is-hidden-tablet catalogue" title="目录" href="javascript:;"><i class="fas fa-list-ul"></i></a><a class="navbar-item search" title="搜索" href="javascript:;"><i class="fas fa-search"></i></a></div></div></div></nav><section class="section"><div class="container"><div class="columns"><div class="column order-2 column-main is-8-tablet is-8-desktop is-8-widescreen"><div class="card"><article class="card-content article" role="article"><div class="article-meta is-size-7 is-uppercase level is-mobile"><div class="level-left"><span class="level-item"><time dateTime="2018-03-04T07:30:00.000Z" title="3/4/2018, 3:30:00 PM">2018-03-04</time>发表</span><span class="level-item"><a class="link-muted" href="/categories/%E7%A0%94%E5%8F%91%E5%B7%A5%E5%85%B7/">研发工具</a><span> / </span><a class="link-muted" href="/categories/%E7%A0%94%E5%8F%91%E5%B7%A5%E5%85%B7/Git/">Git</a></span><span class="level-item">7 分钟读完 (大约1112个字)</span><span class="level-item" id="busuanzi_container_page_pv"><span id="busuanzi_value_page_pv">0</span>次访问</span></div></div><h1 class="title is-3 is-size-4-mobile">Git工作流与提交规范</h1><div class="content"><!-- date: 2018.03.04 15:30 -->
+
+<p>合并原分享与笔记中的提交规范和TBD、GitFlow、GitHub Flow说明。保留原流程图和示例，将团队约定与Git命令语义分别阅读。</p>
+<p><a id="source-39-1"></a></p>
+<span id="more"></span>
+
+<h2 id="1-git工作流"><a href="#1-git工作流" class="headerlink" title="1 git工作流"></a>1 git工作流</h2><p>原记录日期：2020.08.19 11:08。</p>
+<h3 id="1-1-TBD：Trunk-based-development"><a href="#1-1-TBD：Trunk-based-development" class="headerlink" title="1.1 TBD：Trunk-based development"></a>1.1 TBD：Trunk-based development</h3><h4 id="1-1-1-特点"><a href="#1-1-1-特点" class="headerlink" title="1.1.1 特点"></a>1.1.1 特点</h4><ul>
+<li>TBD强调频繁集成到单个主干，可使用生命周期很短的开发分支，并依赖持续验证。</li>
+<li>简单易操作，减少分支切换，流行于SVN（svn trunk &#x3D; git master）</li>
+</ul>
+<h4 id="1-1-2-流程"><a href="#1-1-2-流程" class="headerlink" title="1.1.2 流程"></a>1.1.2 流程</h4><p><img src="/2018/03/04/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/pic/link.png" alt="img"></p>
+<ul>
+<li>当需要发布时，先考虑使用标签（<code>tag</code>）,即<code>tag</code>某个<code>commit</code>来作为发布的版本。</li>
+<li>如果仅仅依靠<code>tag</code>不能满足要求，则从主干分支创建发布分支。</li>
+<li><code>bug</code>修复在主干分支进行，再<code>cherry-pick</code>到发布分支</li>
+</ul>
+<p><img src="/2018/03/04/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/pic/1240-20210115033950235.png" alt="TBD"></p>
+<h3 id="1-2-Git-Flow"><a href="#1-2-Git-Flow" class="headerlink" title="1.2 Git Flow"></a>1.2 <a target="_blank" rel="noopener" href="https://nvie.com/posts/a-successful-git-branching-model/">Git Flow</a></h3><h4 id="1-2-1-适合场景"><a href="#1-2-1-适合场景" class="headerlink" title="1.2.1 适合场景"></a>1.2.1 适合场景</h4><ul>
+<li>适合维护多个发布版本</li>
+<li>流程较其他工作流复杂</li>
+</ul>
+<h4 id="1-2-2-分支描述"><a href="#1-2-2-分支描述" class="headerlink" title="1.2.2 分支描述"></a>1.2.2 分支描述</h4><p>1）长期分支</p>
+<ul>
+<li>develop：开发分支，稳定后可并入master；</li>
+<li>master：HEAD总处于可发布态；每个版本对应一个tag；</li>
+</ul>
+<p>2）辅助分支</p>
+<h4 id="1-2-3-feature"><a href="#1-2-3-feature" class="headerlink" title="1.2.3 feature"></a>1.2.3 feature</h4><ul>
+<li><p>通常是本地分支，合并回develop后删除；</p>
+</li>
+<li><p>may from <code>develop</code></p>
+</li>
+<li><p>must merge back to <code>develop</code></p>
+<pre><code>* (develop)：git merge --no-ff，体现出特性
+</code></pre>
+</li>
+</ul>
+<h4 id="1-2-4-release"><a href="#1-2-4-release" class="headerlink" title="1.2.4 release"></a>1.2.4 release</h4><ul>
+<li><p>合并回master和develop后删除；</p>
+</li>
+<li><p>may from <code>develop</code></p>
+</li>
+<li><p>must merge back to <code>develop</code> and <code>master</code></p>
+<pre><code>* (master)：git merge --no-ff，体现出特性
+* (devlop)：git merge --no-ff，体现出特性
+</code></pre>
+</li>
+<li><p>迁出分支后，首先修改为新版本号；</p>
+</li>
+</ul>
+<h4 id="1-2-5-hotfix"><a href="#1-2-5-hotfix" class="headerlink" title="1.2.5 hotfix"></a>1.2.5 hotfix</h4><ul>
+<li><p>May from master</p>
+</li>
+<li><p>Must merge back to <code>develop</code> and <code>master</code></p>
+<pre><code>* (master)：git merge --no-ff，体现出特性
+* (devlop)：git merge --no-ff，体现出特性（当release分支存在时优先合并进release分支，由release分支合并进develop）
+</code></pre>
+</li>
+<li><p>迁出分支后，首先修改为新版本号；<br><img src="/2018/03/04/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/pic/1240-20210115033950520.png" alt="git flow"></p>
+</li>
+</ul>
+<h3 id="1-3-GitHub-Flow"><a href="#1-3-GitHub-Flow" class="headerlink" title="1.3 GitHub Flow"></a>1.3 GitHub Flow</h3><p>1）特点：</p>
+<ul>
+<li>简单实用</li>
+</ul>
+<p>2）流程</p>
+<ul>
+<li><code>master</code>分支中也是代表着稳定的代码。该分支已经或即将被部署在生产环境</li>
+<li>当需要进行任何修改时，总是从<code>master</code>分支创建新分支。完成之后通过<code>pull request</code>和相关的代码审查来合并回<code>master</code>分支</li>
+<li>hotfix, feature分支都遵循上面的准则；<br><img src="/2018/03/04/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/pic/1240-20210115033950453-0653190.png" alt="github flow"></li>
+</ul>
+<p><a id="source-41-11"></a></p>
+<h2 id="2-git提交规范"><a href="#2-git提交规范" class="headerlink" title="2 git提交规范"></a>2 git提交规范</h2><p>原记录日期：2018.03.04 15:30。</p>
+<h3 id="2-1-git提交规范"><a href="#2-1-git提交规范" class="headerlink" title="2.1 git提交规范"></a>2.1 git提交规范</h3><!-- date: 2020.04.25 13:54 -->
+
+<h4 id="2-1-1-git提交规范"><a href="#2-1-1-git提交规范" class="headerlink" title="2.1.1 git提交规范"></a>2.1.1 git提交规范</h4><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">&lt;type&gt;: &lt;subject&gt;</span><br><span class="line">&lt;BLANK LINE&gt;</span><br><span class="line">&lt;detail body&gt;</span><br><span class="line">&lt;/detail body&gt;</span><br></pre></td></tr></table></figure>
+
+<p>1）首行</p>
+<ul>
+<li>声明提价的类型和摘要，便于通过命令或工具过滤，搜索。</li>
+<li>类型主要有：feature，refactor，fixbug等，可团队内协定。</li>
+</ul>
+<p>2）首行后的空行</p>
+<ul>
+<li>必须存在，是body和首行摘要的分隔符。</li>
+</ul>
+<p>3）详情</p>
+<ul>
+<li>可详细说明本地提交的内容</li>
+<li>粒度要比摘要详细。</li>
+</ul>
+<h4 id="2-1-2-示例"><a href="#2-1-2-示例" class="headerlink" title="2.1.2 示例"></a>2.1.2 示例</h4><p>1）新增特性-library相关rest</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">feature: add library rest</span><br><span class="line"></span><br><span class="line">1) add lib query rest;</span><br><span class="line">2) add lib upload rest;</span><br><span class="line">3) add lib delete rest;</span><br></pre></td></tr></table></figure>
+
+<p>2）重构已有的library rest</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">refactor: extract BaseController from librarayController</span><br><span class="line"></span><br><span class="line">1) extract sso logic to BaseController</span><br><span class="line">2) extract file upload logic to BaseController</span><br></pre></td></tr></table></figure>
+
+<p><a id="source-1-43"></a></p>
+<h2 id="3-Git规范"><a href="#3-Git规范" class="headerlink" title="3 Git规范"></a>3 Git规范</h2><p>原记录日期：2020.08.19 09:00。</p>
+<h3 id="3-1-Git规范"><a href="#3-1-Git规范" class="headerlink" title="3.1 Git规范"></a>3.1 Git规范</h3><h4 id="3-1-1-提交流程规范"><a href="#3-1-1-提交流程规范" class="headerlink" title="3.1.1 提交流程规范"></a>3.1.1 提交流程规范</h4><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">git commit</span><br><span class="line">git pull</span><br><span class="line">git push</span><br></pre></td></tr></table></figure>
+
+<h4 id="3-1-2-提交信息规范"><a href="#3-1-2-提交信息规范" class="headerlink" title="3.1.2 提交信息规范"></a>3.1.2 提交信息规范</h4><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">&lt;type&gt;: &lt;subject&gt;    // 类型及摘要：type由团队内部协定：如feature，refactor，fixbug等</span><br><span class="line">&lt;BLANK LINE&gt;        // 空行</span><br><span class="line">&lt;detail body&gt;        // 详细信息</span><br><span class="line">&lt;/detail body&gt;</span><br></pre></td></tr></table></figure>
+
+<p><img src="/2018/03/04/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/pic/image-20200817155327129.png" alt="image-20200817155327129"></p>
+<h4 id="3-1-3-提交粒度"><a href="#3-1-3-提交粒度" class="headerlink" title="3.1.3 提交粒度"></a>3.1.3 提交粒度</h4><p>粒度：一个工作一个提交</p>
+<p>优势：利于code review和回滚</p>
+<h4 id="3-1-4-pull-merge-vs-pull-rebase"><a href="#3-1-4-pull-merge-vs-pull-rebase" class="headerlink" title="3.1.4 pull merge vs pull rebase"></a>3.1.4 pull merge vs pull rebase</h4><figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">git pull = git fetch + git merge</span><br><span class="line">git pull --rebase = git fetch + git rebase</span><br></pre></td></tr></table></figure>
+
+<p><img src="/2018/03/04/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/pic/image-20200817225002626.png" alt="image-20200817225002626"></p>
+<p><img src="/2018/03/04/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/pic/image-20200817225025973.png" alt="image-20200817225025973"></p>
+<p>优劣：</p>
+<p>1）rebase：提交历史呈线性，较merge整洁，便于代码review；</p>
+<p>2）merge：保存原始提交历史；</p>
+<h4 id="3-1-5-分支命名规范"><a href="#3-1-5-分支命名规范" class="headerlink" title="3.1.5 分支命名规范"></a>3.1.5 分支命名规范</h4><figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">feature/log -- 特性分支</span><br><span class="line">refactor/http -- 重构分支</span><br><span class="line">hotfix/fastjson -- fixbug分支</span><br><span class="line">wangqiwei -- 本地分支/临时分支</span><br></pre></td></tr></table></figure>
+
+<h4 id="3-1-6-cherry-pick后小心revert"><a href="#3-1-6-cherry-pick后小心revert" class="headerlink" title="3.1.6 cherry-pick后小心revert"></a>3.1.6 cherry-pick后小心revert</h4><p>如以下情况会出现非预期结果</p>
+<p><img src="/2018/03/04/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/pic/image-20211021180444036.png" alt="image-20211021180444036"></p>
+<p><a id="source-1-44"></a></p>
+<h2 id="4-Git工作流"><a href="#4-Git工作流" class="headerlink" title="4 Git工作流"></a>4 Git工作流</h2><p>原分享中的配套图示，与前文主题对应；重复说明已归并。</p>
+<p><img src="/2018/03/04/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/pic/image-20200818223844817.png" alt="image-20200818223844817"></p>
+<p><img src="/2018/03/04/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/pic/git-model@2x.png" alt="img"></p>
+<p><img src="/2018/03/04/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/pic/image-20200818224410127.png" alt="image-20200818224410127"></p>
+<p><img src="/2018/03/04/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/pic/image-20200818223940393.png" alt="image-20200818223940393"></p>
+<p><img src="/2018/03/04/Git%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8F%90%E4%BA%A4%E8%A7%84%E8%8C%83/pic/image-20200818224114950.png" alt="来源https:&#x2F;&#x2F;mp.weixin.qq.com&#x2F;s&#x2F;9Ey04P5Xv4W95N2FEioZ1g"></p>
+<h2 id="5-参考资料"><a href="#5-参考资料" class="headerlink" title="5 参考资料"></a>5 参考资料</h2><ol>
+<li><a target="_blank" rel="noopener" href="https://www.atlassian.com/git/tutorials/comparing-workflows">工作流对比</a></li>
+<li><a target="_blank" rel="noopener" href="https://nvie.com/posts/a-successful-git-branching-model/">一个成功的GIT分支模型-GITFLOW</a></li>
+<li><a target="_blank" rel="noopener" href="https://paulhammant.com/2013/04/05/what-is-trunk-based-development/">TBD介绍</a></li>
+<li>TBD和GitFlow对比</li>
+<li><a target="_blank" rel="noopener" href="https://www.toptal.com/software/trunk-based-development-git-flow">https://www.toptal.com/software/trunk-based-development-git-flow</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.devbridge.com/articles/branching-strategies-git-flow-vs-trunk-based-development/">https://www.devbridge.com/articles/branching-strategies-git-flow-vs-trunk-based-development/</a></li>
+</ol>
+</div><!--!--></article></div><!--!--><nav class="post-navigation mt-4 level is-mobile"><div class="level-start"><a class="article-nav-prev level level-item link-muted" href="/2019/05/17/%E6%95%85%E9%9A%9C%E5%AE%9A%E4%BD%8D%E6%96%B9%E6%B3%95%EF%BC%9A%E5%A4%8D%E7%8E%B0%E3%80%81%E5%8F%98%E5%8C%96%E5%88%86%E6%9E%90%E4%B8%8E%E6%BA%90%E7%A0%81%E9%98%85%E8%AF%BB/"><i class="level-item fas fa-chevron-left"></i><span class="level-item">故障定位方法：复现、变化分析与源码阅读</span></a></div><div class="level-end"><a class="article-nav-next level level-item link-muted" href="/2018/02/27/Git%E5%88%86%E6%94%AF%E6%95%B4%E5%90%88%EF%BC%9Amerge%E3%80%81rebase%E4%B8%8Echerry-pick/"><span class="level-item">Git分支整合：merge、rebase与cherry-pick</span><i class="level-item fas fa-chevron-right"></i></a></div></nav><div class="card" id="comments"><div class="card-content"><h3 class="title is-5">评论</h3><script src="https://giscus.app/client.js" repo="kivihub/kivihub-blog" data-repo="kivihub/kivihub-blog" data-repo-id="MDEwOlJlcG9zaXRvcnkzMjk3MjM2NDk=" data-category-id="DIC_kwDOE6cvAc4CmtLD" data-category="Announcements" data-mapping="pathname" data-strict="0" data-reactions-enabled="0" data-emit-metadata="0" data-input-position="top" data-theme="noborder_light" data-lang="zh-CN" data-loading="lazy" crossorigin="anonymous" async></script></div></div></div><div class="column column-left is-4-tablet is-4-desktop is-4-widescreen  order-1 is-sticky"><div class="card widget" id="toc" data-type="toc"><div class="card-content"><div class="menu"><h3 class="menu-label">目录</h3><ul class="menu-list"><li><a class="level is-mobile" href="#1-git工作流"><span class="level-left"><span class="level-item">1 git工作流</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-1-TBD：Trunk-based-development"><span class="level-left"><span class="level-item">1.1 TBD：Trunk-based development</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-1-1-特点"><span class="level-left"><span class="level-item">1.1.1 特点</span></span></a></li><li><a class="level is-mobile" href="#1-1-2-流程"><span class="level-left"><span class="level-item">1.1.2 流程</span></span></a></li></ul></li><li><a class="level is-mobile" href="#1-2-Git-Flow"><span class="level-left"><span class="level-item">1.2 Git Flow</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-2-1-适合场景"><span class="level-left"><span class="level-item">1.2.1 适合场景</span></span></a></li><li><a class="level is-mobile" href="#1-2-2-分支描述"><span class="level-left"><span class="level-item">1.2.2 分支描述</span></span></a></li><li><a class="level is-mobile" href="#1-2-3-feature"><span class="level-left"><span class="level-item">1.2.3 feature</span></span></a></li><li><a class="level is-mobile" href="#1-2-4-release"><span class="level-left"><span class="level-item">1.2.4 release</span></span></a></li><li><a class="level is-mobile" href="#1-2-5-hotfix"><span class="level-left"><span class="level-item">1.2.5 hotfix</span></span></a></li></ul></li><li><a class="level is-mobile" href="#1-3-GitHub-Flow"><span class="level-left"><span class="level-item">1.3 GitHub Flow</span></span></a></li></ul></li><li><a class="level is-mobile" href="#2-git提交规范"><span class="level-left"><span class="level-item">2 git提交规范</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#2-1-git提交规范"><span class="level-left"><span class="level-item">2.1 git提交规范</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#2-1-1-git提交规范"><span class="level-left"><span class="level-item">2.1.1 git提交规范</span></span></a></li><li><a class="level is-mobile" href="#2-1-2-示例"><span class="level-left"><span class="level-item">2.1.2 示例</span></span></a></li></ul></li></ul></li><li><a class="level is-mobile" href="#3-Git规范"><span class="level-left"><span class="level-item">3 Git规范</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#3-1-Git规范"><span class="level-left"><span class="level-item">3.1 Git规范</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#3-1-1-提交流程规范"><span class="level-left"><span class="level-item">3.1.1 提交流程规范</span></span></a></li><li><a class="level is-mobile" href="#3-1-2-提交信息规范"><span class="level-left"><span class="level-item">3.1.2 提交信息规范</span></span></a></li><li><a class="level is-mobile" href="#3-1-3-提交粒度"><span class="level-left"><span class="level-item">3.1.3 提交粒度</span></span></a></li><li><a class="level is-mobile" href="#3-1-4-pull-merge-vs-pull-rebase"><span class="level-left"><span class="level-item">3.1.4 pull merge vs pull rebase</span></span></a></li><li><a class="level is-mobile" href="#3-1-5-分支命名规范"><span class="level-left"><span class="level-item">3.1.5 分支命名规范</span></span></a></li><li><a class="level is-mobile" href="#3-1-6-cherry-pick后小心revert"><span class="level-left"><span class="level-item">3.1.6 cherry-pick后小心revert</span></span></a></li></ul></li></ul></li><li><a class="level is-mobile" href="#4-Git工作流"><span class="level-left"><span class="level-item">4 Git工作流</span></span></a></li><li><a class="level is-mobile" href="#5-参考资料"><span class="level-left"><span class="level-item">5 参考资料</span></span></a></li></ul></div></div><script src="/js/toc.js" defer></script></div></div><!--!--></div></div></section><footer class="footer"><div class="container"><div class="level"><div class="level-start"><a class="footer-logo is-block mb-2" href="/">Kivi&#039;s Blog</a><p class="is-size-7"><span>&copy; 2026 Kivi</span>  Powered by <a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> &amp; <a href="https://github.com/ppoffice/hexo-theme-icarus" target="_blank" rel="noopener">Icarus</a><br><span id="busuanzi_container_site_uv">共<span id="busuanzi_value_site_uv">0</span>个访客</span></p><p class="is-size-7">非学无以广才，非志无以成学</p></div><div class="level-end"><div class="field has-addons"><p class="control"><a class="button is-transparent is-large" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a></p></div></div></div></div></footer><script src="https://cdn.jsdelivr.net/npm/jquery@3.3.1/dist/jquery.min.js"></script><script src="https://cdn.jsdelivr.net/npm/moment@2.22.2/min/moment-with-locales.min.js"></script><script src="https://cdn.jsdelivr.net/npm/clipboard@2.0.4/dist/clipboard.min.js" defer></script><script>moment.locale("zh-cn");</script><script>var IcarusThemeSettings = {
+            article: {
+                highlight: {
+                    clipboard: true,
+                    fold: 'unfolded'
+                }
+            }
+        };</script><script data-pjax src="/js/column.js"></script><script src="/js/animation.js"></script><a id="back-to-top" title="回到顶端" href="javascript:;"><i class="fas fa-chevron-up"></i></a><script data-pjax src="/js/back_to_top.js" defer></script><!--!--><script src="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/js/lightgallery.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/js/jquery.justifiedGallery.min.js" defer></script><script>window.addEventListener("load", () => {
+            if (typeof $.fn.lightGallery === 'function') {
+                $('.article').lightGallery({ selector: '.gallery-item' });
+            }
+            if (typeof $.fn.justifiedGallery === 'function') {
+                if ($('.justified-gallery > p > .gallery-item').length) {
+                    $('.justified-gallery > p > .gallery-item').unwrap();
+                }
+                $('.justified-gallery').justifiedGallery();
+            }
+        });</script><script src="https://cdn.jsdelivr.net/npm/pjax@0.2.8/pjax.min.js"></script><script src="/js/pjax.js"></script><!--!--><!--!--><!--!--><script data-pjax src="/js/main.js" defer></script><div class="searchbox"><div class="searchbox-container"><div class="searchbox-header"><div class="searchbox-input-container"><input class="searchbox-input" type="text" placeholder="想要查找什么..."></div><a class="searchbox-close" href="javascript:;">×</a></div><div class="searchbox-body"></div></div></div><script data-pjax src="/js/insight.js" defer></script><script data-pjax>document.addEventListener('DOMContentLoaded', function () {
+            loadInsight({"contentUrl":"/content.json"}, {"hint":"想要查找什么...","untitled":"(无标题)","posts":"文章","pages":"页面","categories":"分类","tags":"标签"});
+        });</script></body></html>

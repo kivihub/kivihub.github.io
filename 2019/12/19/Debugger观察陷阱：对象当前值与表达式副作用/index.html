@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><title>Kivi's Blog</title><link rel="manifest" href="/manifest.json"><meta name="application-name" content="Kivi&#039;s Blog"><meta name="msapplication-TileImage" content="/about/github.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kivi&#039;s Blog"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="两个调试案例分别讨论共享对象的当前状态，以及表达式调用getter时的懒加载副作用。保留原代码、截图和运行观测，区分栈帧局部值、对象状态和求值行为。"><meta property="og:type" content="blog"><meta property="og:title" content="Debugger观察陷阱：对象当前值与表达式副作用"><meta property="og:url" content="https://kivihub.github.io/2019/12/19/Debugger%E8%A7%82%E5%AF%9F%E9%99%B7%E9%98%B1%EF%BC%9A%E5%AF%B9%E8%B1%A1%E5%BD%93%E5%89%8D%E5%80%BC%E4%B8%8E%E8%A1%A8%E8%BE%BE%E5%BC%8F%E5%89%AF%E4%BD%9C%E7%94%A8/"><meta property="og:site_name" content="Kivi&#039;s Blog"><meta property="og:description" content="两个调试案例分别讨论共享对象的当前状态，以及表达式调用getter时的懒加载副作用。保留原代码、截图和运行观测，区分栈帧局部值、对象状态和求值行为。"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="https://kivihub.github.io/thumbnail/Debugger%E8%A7%82%E5%AF%9F%E9%99%B7%E9%98%B1%EF%BC%9A%E5%AF%B9%E8%B1%A1%E5%BD%93%E5%89%8D%E5%80%BC%E4%B8%8E%E8%A1%A8%E8%BE%BE%E5%BC%8F%E5%89%AF%E4%BD%9C%E7%94%A8/1240-20210115034735615.png"><meta property="article:published_time" content="2019-12-19T12:34:00.000Z"><meta property="article:modified_time" content="2026-12-07T10:18:54.848Z"><meta property="article:author" content="Kivi"><meta property="article:tag" content="Blog"><meta property="twitter:card" content="summary"><meta property="twitter:image:src" content="https://kivihub.github.io/thumbnail/Debugger%E8%A7%82%E5%AF%9F%E9%99%B7%E9%98%B1%EF%BC%9A%E5%AF%B9%E8%B1%A1%E5%BD%93%E5%89%8D%E5%80%BC%E4%B8%8E%E8%A1%A8%E8%BE%BE%E5%BC%8F%E5%89%AF%E4%BD%9C%E7%94%A8/1240-20210115034735615.png"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://kivihub.github.io/2019/12/19/Debugger%E8%A7%82%E5%AF%9F%E9%99%B7%E9%98%B1%EF%BC%9A%E5%AF%B9%E8%B1%A1%E5%BD%93%E5%89%8D%E5%80%BC%E4%B8%8E%E8%A1%A8%E8%BE%BE%E5%BC%8F%E5%89%AF%E4%BD%9C%E7%94%A8/"},"headline":"Debugger观察陷阱：对象当前值与表达式副作用","image":["https://kivihub.github.io/thumbnail/Debugger%E8%A7%82%E5%AF%9F%E9%99%B7%E9%98%B1%EF%BC%9A%E5%AF%B9%E8%B1%A1%E5%BD%93%E5%89%8D%E5%80%BC%E4%B8%8E%E8%A1%A8%E8%BE%BE%E5%BC%8F%E5%89%AF%E4%BD%9C%E7%94%A8/1240-20210115034735615.png"],"datePublished":"2019-12-19T12:34:00.000Z","dateModified":"2026-12-07T10:18:54.848Z","author":{"@type":"Person","name":"Kivi"},"publisher":{"@type":"Organization","name":"Kivi's Blog","logo":{"@type":"ImageObject"}},"description":"两个调试案例分别讨论共享对象的当前状态，以及表达式调用getter时的懒加载副作用。保留原代码、截图和运行观测，区分栈帧局部值、对象状态和求值行为。"}</script><link rel="canonical" href="https://kivihub.github.io/2019/12/19/Debugger%E8%A7%82%E5%AF%9F%E9%99%B7%E9%98%B1%EF%BC%9A%E5%AF%B9%E8%B1%A1%E5%BD%93%E5%89%8D%E5%80%BC%E4%B8%8E%E8%A1%A8%E8%BE%BE%E5%BC%8F%E5%89%AF%E4%BD%9C%E7%94%A8/"><link rel="icon" href="/about/github.png"><link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.0.0/css/all.css"><link data-pjax rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.7.0/styles/atom-one-light.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;600&amp;family=Source+Code+Pro"><link data-pjax rel="stylesheet" href="/css/default.css"><style>body>.footer,body>.navbar,body>.section{opacity:0}</style><!--!--><script src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" defer></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/css/lightgallery.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/css/justifiedGallery.min.css"><!--!--><style>.pace{-webkit-pointer-events:none;pointer-events:none;-webkit-user-select:none;-moz-user-select:none;user-select:none}.pace-inactive{display:none}.pace .pace-progress{background:#3273dc;position:fixed;z-index:2000;top:0;right:100%;width:100%;height:2px}</style><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><script>var _hmt = _hmt || [];
+        (function() {
+            var hm = document.createElement("script");
+            hm.src = "//hm.baidu.com/hm.js?18875f49bd2f905d572a26a7796c193b";
+            var s = document.getElementsByTagName("script")[0];
+            s.parentNode.insertBefore(hm, s);
+        })();</script><script src="https://www.googletagmanager.com/gtag/js?id=G-H16FQ6QJL5" async></script><script>window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+    
+        gtag('config', 'G-H16FQ6QJL5');</script><!-- hexo injector head_end start --><script>
+  (function () {
+      function switchTab() {
+          if (!location.hash) {
+            return;
+          }
+
+          const id = '#' + CSS.escape(location.hash.substring(1));
+          const $tabMenu = document.querySelector(`.tabs a[href="${id}"]`);
+          if (!$tabMenu) {
+            return;
+          }
+
+          const $tabMenuContainer = $tabMenu.parentElement.parentElement;
+          Array.from($tabMenuContainer.children).forEach($menu => $menu.classList.remove('is-active'));
+          Array.from($tabMenuContainer.querySelectorAll('a'))
+              .map($menu => document.getElementById($menu.getAttribute("href").substring(1)))
+              .forEach($content => $content.classList.add('is-hidden'));
+
+          if ($tabMenu) {
+              $tabMenu.parentElement.classList.add('is-active');
+          }
+          const $activeTab = document.querySelector(id);
+          if ($activeTab) {
+              $activeTab.classList.remove('is-hidden');
+          }
+      }
+      switchTab();
+      window.addEventListener('hashchange', switchTab, false);
+  })();
+  </script><!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head><body class="is-2-column"><nav class="navbar navbar-main"><div class="container navbar-container"><div class="navbar-brand justify-content-center"><a class="navbar-item navbar-logo" href="/">Kivi&#039;s Blog</a></div><div class="navbar-menu"><div class="navbar-start"><a class="navbar-item" href="/">首页</a><a class="navbar-item" href="/categories">分类</a><a class="navbar-item" href="/catalog">目录</a><a class="navbar-item" href="/about">留言板</a></div><div class="navbar-end"><a class="navbar-item" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a><a class="navbar-item is-hidden-tablet catalogue" title="目录" href="javascript:;"><i class="fas fa-list-ul"></i></a><a class="navbar-item search" title="搜索" href="javascript:;"><i class="fas fa-search"></i></a></div></div></div></nav><section class="section"><div class="container"><div class="columns"><div class="column order-2 column-main is-8-tablet is-8-desktop is-8-widescreen"><div class="card"><article class="card-content article" role="article"><div class="article-meta is-size-7 is-uppercase level is-mobile"><div class="level-left"><span class="level-item"><time dateTime="2019-12-19T12:34:00.000Z" title="12/19/2019, 8:34:00 PM">2019-12-19</time>发表</span><span class="level-item"><a class="link-muted" href="/categories/%E6%9E%B6%E6%9E%84%E4%B8%8E%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/">架构与工程实践</a><span> / </span><a class="link-muted" href="/categories/%E6%9E%B6%E6%9E%84%E4%B8%8E%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/%E9%97%AE%E9%A2%98%E6%8E%92%E6%9F%A5%E6%96%B9%E6%B3%95/">问题排查方法</a></span><span class="level-item">8 分钟读完 (大约1150个字)</span><span class="level-item" id="busuanzi_container_page_pv"><span id="busuanzi_value_page_pv">0</span>次访问</span></div></div><h1 class="title is-3 is-size-4-mobile">Debugger观察陷阱：对象当前值与表达式副作用</h1><div class="content"><!-- date: 2019.12.19 20:34 -->
+
+<p>两个调试案例分别讨论共享对象的当前状态，以及表达式调用getter时的懒加载副作用。保留原代码、截图和运行观测，区分栈帧局部值、对象状态和求值行为。</p>
+<p><a id="debug-object-state"></a></p>
+<span id="more"></span>
+
+<h2 id="1-对象当前值"><a href="#1-对象当前值" class="headerlink" title="1 对象当前值"></a>1 对象当前值</h2><p>原记录日期：2019.12.19 20:34。</p>
+<h3 id="1-1-问题描述"><a href="#1-1-问题描述" class="headerlink" title="1.1 问题描述"></a>1.1 问题描述</h3><p>近日晚间有开发使用EDI的IDE开发完流程后，执行调试时，发现流程中的第一个数据转换结点的结果多出了一个属性值<code>X-Ca-Signature-Headers</code>。<br><img src="/2019/12/19/Debugger%E8%A7%82%E5%AF%9F%E9%99%B7%E9%98%B1%EF%BC%9A%E5%AF%B9%E8%B1%A1%E5%BD%93%E5%89%8D%E5%80%BC%E4%B8%8E%E8%A1%A8%E8%BE%BE%E5%BC%8F%E5%89%AF%E4%BD%9C%E7%94%A8/pic/1240-20210115034735615.png" alt="IDE截图"></p>
+<h3 id="1-2-原因"><a href="#1-2-原因" class="headerlink" title="1.2 原因"></a>1.2 原因</h3><p>1）第二个DT结点对第一个DT结点的输出做了修改；<br>2）调试器在当前暂停时读取所选栈帧中可见的值；不同栈帧引用同一个可变对象时，显示的是该对象当前状态，不会自动还原历史快照；</p>
+<h3 id="1-3-Demo"><a href="#1-3-Demo" class="headerlink" title="1.3 Demo"></a>1.3 Demo</h3><p>目的：验证Debug视图，在不同栈帧查看同一对象引用时，观察到当前对象状态。不同栈帧的局部变量、基本类型副本或不同对象并不一定相同。<br><img src="/2019/12/19/Debugger%E8%A7%82%E5%AF%9F%E9%99%B7%E9%98%B1%EF%BC%9A%E5%AF%B9%E8%B1%A1%E5%BD%93%E5%89%8D%E5%80%BC%E4%B8%8E%E8%A1%A8%E8%BE%BE%E5%BC%8F%E5%89%AF%E4%BD%9C%E7%94%A8/pic/1240-20210115034735494.png" alt="测试程序"><img src="/2019/12/19/Debugger%E8%A7%82%E5%AF%9F%E9%99%B7%E9%98%B1%EF%BC%9A%E5%AF%B9%E8%B1%A1%E5%BD%93%E5%89%8D%E5%80%BC%E4%B8%8E%E8%A1%A8%E8%BE%BE%E5%BC%8F%E5%89%AF%E4%BD%9C%E7%94%A8/pic/1240-20210115034735456.png" alt="查看栈顶帧变量的值"><br><img src="/2019/12/19/Debugger%E8%A7%82%E5%AF%9F%E9%99%B7%E9%98%B1%EF%BC%9A%E5%AF%B9%E8%B1%A1%E5%BD%93%E5%89%8D%E5%80%BC%E4%B8%8E%E8%A1%A8%E8%BE%BE%E5%BC%8F%E5%89%AF%E4%BD%9C%E7%94%A8/pic/1240-20210115034735388.png" alt="查看次栈顶帧变量的值"></p>
+<p><a id="debug-evaluation-effects"></a></p>
+<h2 id="2-表达式求值副作用"><a href="#2-表达式求值副作用" class="headerlink" title="2 表达式求值副作用"></a>2 表达式求值副作用</h2><h3 id="2-1-问题描述"><a href="#2-1-问题描述" class="headerlink" title="2.1 问题描述"></a>2.1 问题描述</h3><p>有这样一个流程：从FTP上下载文件后，会根据文件名读取缓存实现防重，其中缓存读取到的值会写入Camel的exchange，<code>exchange.getIn().setBody(cacheValue);</code>。</p>
+<p>但是，通过日志观察该Body是一串无规律的字符，类似<code>My8+PFNEMvPjxSRU1BUksxLz48UkMRT48TUFUTlI+QVBHTTA0OC02PC9NQVROUj48TUFLVFg+57qi6Imy5Ki75aSn5Y+36LSt54mp6KJWkVTX0RBVEE+PFNJWkU+MDAwPC9VNQVJLMi8+PFJFTUFSSzMvPjxSRU1BUks0Lz48L1NJWkVTX0RBVEE+PC9NQUlOX1RBQkxFPjwvUk9PTUFJTl9UQUJTSVpFPjxXRUlHSFQvPjxMRU5HVEgvPjxXSURUSC8+PEhFSUdIVC8+PElOQ0FTRU1FTlQvPjxFQU5VUKLPVD4D488Uk9PVC9NQUtUW</code>。</p>
+<h3 id="2-2-排查路径"><a href="#2-2-排查路径" class="headerlink" title="2.2 排查路径"></a>2.2 排查路径</h3><p>1）测试缓存值非null情况</p>
+<ul>
+<li><p>若缓存值非null，则body显示正常</p>
+</li>
+<li><p>若缓存不存在，Body显示为不规律字符串</p>
+</li>
+</ul>
+<p>2）查看运行日志</p>
+<ul>
+<li><p>发现缓存节点执行结束时，*exchange.getIn.setBody(cacheValue)*的cacheValue变量确实是null。</p>
+</li>
+<li><p>但是缓存节点之后的日志节点打印的日志中，Body却是不规律字符串</p>
+</li>
+</ul>
+<p>3）远程断点Debug</p>
+<ul>
+<li>断点设置在<em>get-cache</em>节点结束位置<ul>
+<li>验证了cacheValue确实是null</li>
+<li>增加自定义变量，类似<em>ElUtils.evaluate(“${body}”, exchange, Object.class)</em>，观察到Body为字符串（<strong>此时产生了困惑，明明写入的是null，但是获取的body却非空</strong>）</li>
+<li>根据断点时添加的观察变量，发现<em>exchange.getIn()<em>返回的是</em>org.apache.camel.component.file.GenericFileMessage</em>。</li>
+</ul>
+</li>
+<li>查看源码<em>org.apache.camel.component.file.GenericFileMessage#setBody</em><ul>
+<li>源码里没有对null做特殊处理</li>
+</ul>
+</li>
+</ul>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="keyword">abstract</span> <span class="keyword">class</span> <span class="title class_">MessageSupport</span> <span class="keyword">implements</span> <span class="title class_">Message</span>, CamelContextAware, DataTypeAware &#123;</span><br><span class="line">   <span class="keyword">public</span> <span class="keyword">void</span> <span class="title function_">setBody</span><span class="params">(Object body)</span> &#123;</span><br><span class="line">        <span class="built_in">this</span>.body = body;</span><br><span class="line">        <span class="comment">// set data type if in use</span></span><br><span class="line">        <span class="keyword">if</span> (body != <span class="literal">null</span> &amp;&amp; camelContext != <span class="literal">null</span> &amp;&amp; camelContext.isUseDataType()) &#123;</span><br><span class="line">            <span class="built_in">this</span>.dataType = <span class="keyword">new</span> <span class="title class_">DataType</span>(body.getClass());</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li>断点设置在setBody方法里<ul>
+<li>观察变量this.body值，发现this.body，确实设为null</li>
+<li>增加自定义变量，通过*ElUtils.evaluate(“${body}”, exchange, Object.class)*获取body值，<strong>发现body设为null后，然后又变为字符串</strong></li>
+</ul>
+</li>
+<li>怀疑是el表达式子，最终调用的getBody方法重置了Body。</li>
+<li>查看<em>org.apache.camel.component.file.GenericFileMessage#getBody()</em><ul>
+<li>发现<em>GenericFileMessage</em>对null做了特殊处理，为空时会根据file重建body。</li>
+</ul>
+</li>
+</ul>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="keyword">abstract</span> <span class="keyword">class</span> <span class="title class_">MessageSupport</span> <span class="keyword">implements</span> <span class="title class_">Message</span>, CamelContextAware, DataTypeAware &#123;</span><br><span class="line">    <span class="meta">@Override</span></span><br><span class="line">    <span class="keyword">public</span> Object <span class="title function_">getBody</span><span class="params">()</span> &#123;</span><br><span class="line">        <span class="keyword">if</span> (body == <span class="literal">null</span>) &#123;</span><br><span class="line">            body = createBody();</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">return</span> body;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">GenericFileMessage</span>&lt;T&gt; <span class="keyword">extends</span> <span class="title class_">DefaultMessage</span> &#123;</span><br><span class="line">    <span class="meta">@Override</span></span><br><span class="line">    <span class="keyword">protected</span> Object <span class="title function_">createBody</span><span class="params">()</span> &#123;</span><br><span class="line">        <span class="keyword">return</span> file != <span class="literal">null</span> ? file.getBody() : <span class="built_in">super</span>.createBody();</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="2-3-总结"><a href="#2-3-总结" class="headerlink" title="2.3 总结"></a>2.3 总结</h3><p>此处问题的原因是，流程中FTP构造的Exchange中的message类型为<em>GenericFileMessage</em>，当该类型的message的body属性为空时，调用getBody方法会根据文件内容重置body属性。所以，我们看到哪些混乱的字符串实际上是FTP节点下载的文件内容的一种序列化表现。</p>
+<p>总之，在Debug时你定义的观察变量有可能在未知处默默修改系统的运行变量，导致Debug时无法复现Run时的问题。如果有些变量因你观察而变化时，你就要评估下你的自定义变量是否隐式调用了一些修改类方法。</p>
+<p>本例setBody(null)后，日志节点和调试表达式都可能调用getBody触发createBody。应区分字段直接读取与方法求值，记录真实执行路径；不是只有调试器才可能触发懒加载副作用。原代码与文件内容观测保留。</p>
+</div><!--!--></article></div><!--!--><nav class="post-navigation mt-4 level is-mobile"><div class="level-start"><a class="article-nav-prev level level-item link-muted" href="/2019/12/25/Ubuntu%E5%BC%80%E5%8F%91%E7%8E%AF%E5%A2%83%EF%BC%9A%E8%BD%AF%E4%BB%B6%E3%80%81%E6%A1%8C%E9%9D%A2%E4%B8%8E%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98/"><i class="level-item fas fa-chevron-left"></i><span class="level-item">Ubuntu开发环境：软件、桌面与常见问题</span></a></div><div class="level-end"><a class="article-nav-next level level-item link-muted" href="/2019/12/19/SSH%E4%B8%8E%E4%BB%A3%E7%90%86%E8%AE%BF%E9%97%AE%EF%BC%9Asshuttle%E3%80%81HTTP%E4%BB%A3%E7%90%86%E4%B8%8EFTP%E6%8E%92%E6%9F%A5/"><span class="level-item">SSH与代理访问：sshuttle、HTTP代理与FTP排查</span><i class="level-item fas fa-chevron-right"></i></a></div></nav><div class="card" id="comments"><div class="card-content"><h3 class="title is-5">评论</h3><script src="https://giscus.app/client.js" repo="kivihub/kivihub-blog" data-repo="kivihub/kivihub-blog" data-repo-id="MDEwOlJlcG9zaXRvcnkzMjk3MjM2NDk=" data-category-id="DIC_kwDOE6cvAc4CmtLD" data-category="Announcements" data-mapping="pathname" data-strict="0" data-reactions-enabled="0" data-emit-metadata="0" data-input-position="top" data-theme="noborder_light" data-lang="zh-CN" data-loading="lazy" crossorigin="anonymous" async></script></div></div></div><div class="column column-left is-4-tablet is-4-desktop is-4-widescreen  order-1 is-sticky"><div class="card widget" id="toc" data-type="toc"><div class="card-content"><div class="menu"><h3 class="menu-label">目录</h3><ul class="menu-list"><li><a class="level is-mobile" href="#1-对象当前值"><span class="level-left"><span class="level-item">1 对象当前值</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-1-问题描述"><span class="level-left"><span class="level-item">1.1 问题描述</span></span></a></li><li><a class="level is-mobile" href="#1-2-原因"><span class="level-left"><span class="level-item">1.2 原因</span></span></a></li><li><a class="level is-mobile" href="#1-3-Demo"><span class="level-left"><span class="level-item">1.3 Demo</span></span></a></li></ul></li><li><a class="level is-mobile" href="#2-表达式求值副作用"><span class="level-left"><span class="level-item">2 表达式求值副作用</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#2-1-问题描述"><span class="level-left"><span class="level-item">2.1 问题描述</span></span></a></li><li><a class="level is-mobile" href="#2-2-排查路径"><span class="level-left"><span class="level-item">2.2 排查路径</span></span></a></li><li><a class="level is-mobile" href="#2-3-总结"><span class="level-left"><span class="level-item">2.3 总结</span></span></a></li></ul></li></ul></div></div><script src="/js/toc.js" defer></script></div></div><!--!--></div></div></section><footer class="footer"><div class="container"><div class="level"><div class="level-start"><a class="footer-logo is-block mb-2" href="/">Kivi&#039;s Blog</a><p class="is-size-7"><span>&copy; 2026 Kivi</span>  Powered by <a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> &amp; <a href="https://github.com/ppoffice/hexo-theme-icarus" target="_blank" rel="noopener">Icarus</a><br><span id="busuanzi_container_site_uv">共<span id="busuanzi_value_site_uv">0</span>个访客</span></p><p class="is-size-7">非学无以广才，非志无以成学</p></div><div class="level-end"><div class="field has-addons"><p class="control"><a class="button is-transparent is-large" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a></p></div></div></div></div></footer><script src="https://cdn.jsdelivr.net/npm/jquery@3.3.1/dist/jquery.min.js"></script><script src="https://cdn.jsdelivr.net/npm/moment@2.22.2/min/moment-with-locales.min.js"></script><script src="https://cdn.jsdelivr.net/npm/clipboard@2.0.4/dist/clipboard.min.js" defer></script><script>moment.locale("zh-cn");</script><script>var IcarusThemeSettings = {
+            article: {
+                highlight: {
+                    clipboard: true,
+                    fold: 'unfolded'
+                }
+            }
+        };</script><script data-pjax src="/js/column.js"></script><script src="/js/animation.js"></script><a id="back-to-top" title="回到顶端" href="javascript:;"><i class="fas fa-chevron-up"></i></a><script data-pjax src="/js/back_to_top.js" defer></script><!--!--><script src="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/js/lightgallery.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/js/jquery.justifiedGallery.min.js" defer></script><script>window.addEventListener("load", () => {
+            if (typeof $.fn.lightGallery === 'function') {
+                $('.article').lightGallery({ selector: '.gallery-item' });
+            }
+            if (typeof $.fn.justifiedGallery === 'function') {
+                if ($('.justified-gallery > p > .gallery-item').length) {
+                    $('.justified-gallery > p > .gallery-item').unwrap();
+                }
+                $('.justified-gallery').justifiedGallery();
+            }
+        });</script><script src="https://cdn.jsdelivr.net/npm/pjax@0.2.8/pjax.min.js"></script><script src="/js/pjax.js"></script><!--!--><!--!--><!--!--><script data-pjax src="/js/main.js" defer></script><div class="searchbox"><div class="searchbox-container"><div class="searchbox-header"><div class="searchbox-input-container"><input class="searchbox-input" type="text" placeholder="想要查找什么..."></div><a class="searchbox-close" href="javascript:;">×</a></div><div class="searchbox-body"></div></div></div><script data-pjax src="/js/insight.js" defer></script><script data-pjax>document.addEventListener('DOMContentLoaded', function () {
+            loadInsight({"contentUrl":"/content.json"}, {"hint":"想要查找什么...","untitled":"(无标题)","posts":"文章","pages":"页面","categories":"分类","tags":"标签"});
+        });</script></body></html>

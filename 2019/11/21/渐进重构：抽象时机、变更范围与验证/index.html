@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><title>Kivi's Blog</title><link rel="manifest" href="/manifest.json"><meta name="application-name" content="Kivi&#039;s Blog"><meta name="msapplication-TileImage" content="/about/github.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kivi&#039;s Blog"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="从抽象时机出发，区分结构重构与行为变化，再通过日志框架替换经验组织变更范围、主次顺序与验证。原耗时对比保留为个案证据。"><meta property="og:type" content="blog"><meta property="og:title" content="渐进重构：抽象时机、变更范围与验证"><meta property="og:url" content="https://kivihub.github.io/2019/11/21/%E6%B8%90%E8%BF%9B%E9%87%8D%E6%9E%84%EF%BC%9A%E6%8A%BD%E8%B1%A1%E6%97%B6%E6%9C%BA%E3%80%81%E5%8F%98%E6%9B%B4%E8%8C%83%E5%9B%B4%E4%B8%8E%E9%AA%8C%E8%AF%81/"><meta property="og:site_name" content="Kivi&#039;s Blog"><meta property="og:description" content="从抽象时机出发，区分结构重构与行为变化，再通过日志框架替换经验组织变更范围、主次顺序与验证。原耗时对比保留为个案证据。"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="https://kivihub.github.io/img/og_image.png"><meta property="article:published_time" content="2019-11-21T05:49:00.000Z"><meta property="article:modified_time" content="2026-12-07T10:18:54.835Z"><meta property="article:author" content="Kivi"><meta property="article:tag" content="Blog"><meta property="twitter:card" content="summary"><meta property="twitter:image:src" content="https://kivihub.github.io/img/og_image.png"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://kivihub.github.io/2019/11/21/%E6%B8%90%E8%BF%9B%E9%87%8D%E6%9E%84%EF%BC%9A%E6%8A%BD%E8%B1%A1%E6%97%B6%E6%9C%BA%E3%80%81%E5%8F%98%E6%9B%B4%E8%8C%83%E5%9B%B4%E4%B8%8E%E9%AA%8C%E8%AF%81/"},"headline":"渐进重构：抽象时机、变更范围与验证","image":["https://kivihub.github.io/img/og_image.png"],"datePublished":"2019-11-21T05:49:00.000Z","dateModified":"2026-12-07T10:18:54.835Z","author":{"@type":"Person","name":"Kivi"},"publisher":{"@type":"Organization","name":"Kivi's Blog","logo":{"@type":"ImageObject"}},"description":"从抽象时机出发，区分结构重构与行为变化，再通过日志框架替换经验组织变更范围、主次顺序与验证。原耗时对比保留为个案证据。"}</script><link rel="canonical" href="https://kivihub.github.io/2019/11/21/%E6%B8%90%E8%BF%9B%E9%87%8D%E6%9E%84%EF%BC%9A%E6%8A%BD%E8%B1%A1%E6%97%B6%E6%9C%BA%E3%80%81%E5%8F%98%E6%9B%B4%E8%8C%83%E5%9B%B4%E4%B8%8E%E9%AA%8C%E8%AF%81/"><link rel="icon" href="/about/github.png"><link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.0.0/css/all.css"><link data-pjax rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.7.0/styles/atom-one-light.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;600&amp;family=Source+Code+Pro"><link data-pjax rel="stylesheet" href="/css/default.css"><style>body>.footer,body>.navbar,body>.section{opacity:0}</style><!--!--><script src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" defer></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/css/lightgallery.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/css/justifiedGallery.min.css"><!--!--><style>.pace{-webkit-pointer-events:none;pointer-events:none;-webkit-user-select:none;-moz-user-select:none;user-select:none}.pace-inactive{display:none}.pace .pace-progress{background:#3273dc;position:fixed;z-index:2000;top:0;right:100%;width:100%;height:2px}</style><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><script>var _hmt = _hmt || [];
+        (function() {
+            var hm = document.createElement("script");
+            hm.src = "//hm.baidu.com/hm.js?18875f49bd2f905d572a26a7796c193b";
+            var s = document.getElementsByTagName("script")[0];
+            s.parentNode.insertBefore(hm, s);
+        })();</script><script src="https://www.googletagmanager.com/gtag/js?id=G-H16FQ6QJL5" async></script><script>window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+    
+        gtag('config', 'G-H16FQ6QJL5');</script><!-- hexo injector head_end start --><script>
+  (function () {
+      function switchTab() {
+          if (!location.hash) {
+            return;
+          }
+
+          const id = '#' + CSS.escape(location.hash.substring(1));
+          const $tabMenu = document.querySelector(`.tabs a[href="${id}"]`);
+          if (!$tabMenu) {
+            return;
+          }
+
+          const $tabMenuContainer = $tabMenu.parentElement.parentElement;
+          Array.from($tabMenuContainer.children).forEach($menu => $menu.classList.remove('is-active'));
+          Array.from($tabMenuContainer.querySelectorAll('a'))
+              .map($menu => document.getElementById($menu.getAttribute("href").substring(1)))
+              .forEach($content => $content.classList.add('is-hidden'));
+
+          if ($tabMenu) {
+              $tabMenu.parentElement.classList.add('is-active');
+          }
+          const $activeTab = document.querySelector(id);
+          if ($activeTab) {
+              $activeTab.classList.remove('is-hidden');
+          }
+      }
+      switchTab();
+      window.addEventListener('hashchange', switchTab, false);
+  })();
+  </script><!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head><body class="is-2-column"><nav class="navbar navbar-main"><div class="container navbar-container"><div class="navbar-brand justify-content-center"><a class="navbar-item navbar-logo" href="/">Kivi&#039;s Blog</a></div><div class="navbar-menu"><div class="navbar-start"><a class="navbar-item" href="/">首页</a><a class="navbar-item" href="/categories">分类</a><a class="navbar-item" href="/catalog">目录</a><a class="navbar-item" href="/about">留言板</a></div><div class="navbar-end"><a class="navbar-item" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a><a class="navbar-item is-hidden-tablet catalogue" title="目录" href="javascript:;"><i class="fas fa-list-ul"></i></a><a class="navbar-item search" title="搜索" href="javascript:;"><i class="fas fa-search"></i></a></div></div></div></nav><section class="section"><div class="container"><div class="columns"><div class="column order-2 column-main is-8-tablet is-8-desktop is-8-widescreen"><div class="card"><article class="card-content article" role="article"><div class="article-meta is-size-7 is-uppercase level is-mobile"><div class="level-left"><span class="level-item"><time dateTime="2019-11-21T05:49:00.000Z" title="11/21/2019, 1:49:00 PM">2019-11-21</time>发表</span><span class="level-item"><a class="link-muted" href="/categories/%E6%9E%B6%E6%9E%84%E4%B8%8E%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/">架构与工程实践</a><span> / </span><a class="link-muted" href="/categories/%E6%9E%B6%E6%9E%84%E4%B8%8E%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/%E6%8A%BD%E8%B1%A1%E4%B8%8E%E9%87%8D%E6%9E%84/">抽象与重构</a></span><span class="level-item">12 分钟读完 (大约1779个字)</span><span class="level-item" id="busuanzi_container_page_pv"><span id="busuanzi_value_page_pv">0</span>次访问</span></div></div><h1 class="title is-3 is-size-4-mobile">渐进重构：抽象时机、变更范围与验证</h1><div class="content"><!-- date: 2019.11.21 13:49 -->
+
+<p>从抽象时机出发，区分结构重构与行为变化，再通过日志框架替换经验组织变更范围、主次顺序与验证。原耗时对比保留为个案证据。</p>
+<p><a id="abstraction-timing"></a></p>
+<span id="more"></span>
+
+<h2 id="1-抽象时机"><a href="#1-抽象时机" class="headerlink" title="1 抽象时机"></a>1 抽象时机</h2><p>原记录日期：2020.07.27 13:13。</p>
+<p>程序员在日常开发新的功能或重构已有功能时常会预见两种选择：<br>1）可预见的抽象，尽早抽象，自顶向下推进重构；<br>2）不可预见的抽象，持续迭代重构；<br>当共同逻辑与变化边界已经清楚时，可以尽早抽象；其收益取决于需求稳定性与抽象成本，不能认为它在所有场景都最优。但是囿于业务不清晰或抽象能力、看不到抽象点时，此时选择踏实的实现功能，然后持续重构也是大数路径。</p>
+<h3 id="1-1-可预见抽象时，尽早抽象"><a href="#1-1-可预见抽象时，尽早抽象" class="headerlink" title="1.1 可预见抽象时，尽早抽象"></a>1.1 可预见抽象时，尽早抽象</h3><p>在开发一个功能时或多个相似度很高的功能时，此时如果能预见性或预先识别出或抽象出他们的公共逻辑。</p>
+<h4 id="1-1-1-优点："><a href="#1-1-1-优点：" class="headerlink" title="1.1.1 优点："></a>1.1.1 优点：</h4><p>1）高度的抽象可以简化功能流程和模型；<br>2）节省开发时间；同样逻辑写一处即可；<br>3）节省后期修改时间；抽象合理的话代码逻辑也会比较清晰，代码更易于修改和重构；</p>
+<p>NOTE：开发加后期修改的时间可能相差数倍。</p>
+<h4 id="1-1-2-难点："><a href="#1-1-2-难点：" class="headerlink" title="1.1.2 难点："></a>1.1.2 难点：</h4><p>1）对抽象能力要求较高</p>
+<h3 id="1-2-不可预见抽象时，选择持续重构"><a href="#1-2-不可预见抽象时，选择持续重构" class="headerlink" title="1.2 不可预见抽象时，选择持续重构"></a>1.2 不可预见抽象时，选择持续重构</h3><p>若一个功能当前无法预见或看到共同逻辑，则需要持续迭代重构；在边界尚不清楚时，可以先清晰实现当前需求，再随着证据积累逐步调整结构。</p>
+<h4 id="1-2-1-优点："><a href="#1-2-1-优点：" class="headerlink" title="1.2.1 优点："></a>1.2.1 优点：</h4><p>1）易于上手</p>
+<h4 id="1-2-2-缺点："><a href="#1-2-2-缺点：" class="headerlink" title="1.2.2 缺点："></a>1.2.2 缺点：</h4><p>1）后期重构耗时较多；<br>2）如果不足够抽象，会导致业务逻辑不足够清晰和易于理解；</p>
+<h3 id="1-3-有意识提高抽象能力"><a href="#1-3-有意识提高抽象能力" class="headerlink" title="1.3 有意识提高抽象能力"></a>1.3 有意识提高抽象能力</h3><p>这两种选择往往和抽象水平，开发经验和具体功能相关。不可一蹴而就，但需有意识提高抽象能力。</p>
+<p><a id="refactoring-scope"></a></p>
+<h2 id="2-变更信息与范围"><a href="#2-变更信息与范围" class="headerlink" title="2 变更信息与范围"></a>2 变更信息与范围</h2><p>重构通常指在保持可观察行为的前提下调整内部结构。新增行为或协议变更应与结构重构分别识别和验证。重构大部分情况不是全盘否定，而是增量协定修改。此时，我们需要了解已有的代码，及重构点。从中找出三要素：1）不变的；2）修改的；3）废弃的；</p>
+<p>此时，可以汇总重构前后的增改信息到一个图表，一个流程图等中，起到类似版本管理中Diff的功能。好处：</p>
+<p>1）可以全部浏览此次修改的范围；</p>
+<p>2）对需要重构的内容进行查漏补缺；</p>
+<p>3）方便Review，方案讨论。</p>
+<p><strong>相关且可信的信息有助于决策，但信息更多并不保证决策正确</strong>，这在重构EDI日志框架时深有体会。例如，把ES重构前后ES字段进行图表化，对增改进行着色等操作，可以快速查漏补缺。</p>
+<p><a id="logging-refactoring"></a></p>
+<h2 id="3-日志框架重构经验"><a href="#3-日志框架重构经验" class="headerlink" title="3 日志框架重构经验"></a>3 日志框架重构经验</h2><p>原记录日期：2019.11.21 13:49。</p>
+<blockquote>
+<p>新的SPI日志框架开发完成后，便着手替换之前的日志逻辑，即用新的日志框架来重构之前的代码。在这个过程中，如果遵循正确的方法会使这个周期缩短，准确率也会提高，以下是在此次重构过程中总结的几条经验。</p>
+</blockquote>
+<h5 id="3-1-动手之前先了解日志的业务逻辑，并统计涉及修改的类"><a href="#3-1-动手之前先了解日志的业务逻辑，并统计涉及修改的类" class="headerlink" title="3.1 动手之前先了解日志的业务逻辑，并统计涉及修改的类"></a>3.1 动手之前先了解日志的业务逻辑，并统计涉及修改的类</h5><p>1）程序中的代码逻辑几乎都暗合具体的业务逻辑，重构已有的逻辑之前，要了解已有的逻辑。<br>2）统计需要修改的类，预估工作量。</p>
+<h5 id="3-2-根据业务逻辑，由主及次的对涉及到的类进行修改"><a href="#3-2-根据业务逻辑，由主及次的对涉及到的类进行修改" class="headerlink" title="3.2 根据业务逻辑，由主及次的对涉及到的类进行修改"></a>3.2 根据业务逻辑，由主及次的对涉及到的类进行修改</h5><p>由主及次的去重构，基于以下的事实：<br>1）主要的逻辑往往包含了复杂的逻辑，需要集中精力去修改；<br>2）次要的逻辑往往逻辑比较简单，只需要机械的替换即可，不需花费太多的精力；<br>3）随着重构时间的拉长，人的厌倦感会增加，精力会损耗;<br>所以，由主及次的修改往往会使重构的效率大幅增加。</p>
+<h5 id="3-3-测试阶段暂时注释旧代码（不要删除），正式发布时剔除注释的旧代码"><a href="#3-3-测试阶段暂时注释旧代码（不要删除），正式发布时剔除注释的旧代码" class="headerlink" title="3.3 测试阶段暂时注释旧代码（不要删除），正式发布时剔除注释的旧代码"></a>3.3 测试阶段暂时注释旧代码（不要删除），正式发布时剔除注释的旧代码</h5><p>测试阶段以注释的方式保留旧代码有以下好处：<br>1）这样方便比对，比用版本控制去溯源要方便，所见所得。<br>2）替换时，可以很方便的查找之前已经执行的替换，直接拷贝稍作修改即可。</p>
+<h5 id="3-4-在新的feature分支或hotfix分支上进行重构"><a href="#3-4-在新的feature分支或hotfix分支上进行重构" class="headerlink" title="3.4 在新的feature分支或hotfix分支上进行重构"></a>3.4 在新的feature分支或hotfix分支上进行重构</h5><p>不影响已有环境。</p>
+<h5 id="3-5-一次重构尽量控制保证变化的可测性，若过多变化需要拆解为多次重构"><a href="#3-5-一次重构尽量控制保证变化的可测性，若过多变化需要拆解为多次重构" class="headerlink" title="3.5 一次重构尽量控制保证变化的可测性，若过多变化需要拆解为多次重构"></a>3.5 一次重构尽量控制保证变化的可测性，若过多变化需要拆解为多次重构</h5><ol>
+<li><p>重构一定要结合测试，而如果要确保测试的可行性和准确性，就要控制每次重构的变化量。</p>
+</li>
+<li><p>重构是一个迭代的过程：重构A –&gt; 测试A –&gt; 重构B –&gt; 测试B …</p>
+</li>
+<li><p>如果变化过多，需要拆分。例如本次日志框架的重构的早期目标为a.替换原有的日志框架;b.修改已有的字段名称；最终我决定先完成a，因为a+b无法完整测试。</p>
+</li>
+</ol>
+<h5 id="3-6-初期建议本地测试，通过IDEA-remote连接调试比较方便，减少（定位错误-修改-发布）的时间周期"><a href="#3-6-初期建议本地测试，通过IDEA-remote连接调试比较方便，减少（定位错误-修改-发布）的时间周期" class="headerlink" title="3.6 初期建议本地测试，通过IDEA remote连接调试比较方便，减少（定位错误-&gt;修改-&gt;发布）的时间周期"></a>3.6 初期建议本地测试，通过IDEA remote连接调试比较方便，减少（定位错误-&gt;修改-&gt;发布）的时间周期</h5><h5 id="3-7-END-写在后面"><a href="#3-7-END-写在后面" class="headerlink" title="3.7 END. 写在后面"></a>3.7 END. 写在后面</h5><p>针对本次日志框架的重构，我总共重构了两次，以下是耗时列表（不包含测试时间）：</p>
+<table>
+<thead>
+<tr>
+<th>次序</th>
+<th>重构方式</th>
+<th>旧代码处理方式</th>
+<th>耗时</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>第一次</td>
+<td>不分主次</td>
+<td>删除旧代码</td>
+<td>2天</td>
+</tr>
+<tr>
+<td>第二次</td>
+<td>先主后次</td>
+<td>注释旧代码</td>
+<td>0.8天</td>
+</tr>
+</tbody></table>
+<h3 id="3-8-经验适用范围"><a href="#3-8-经验适用范围" class="headerlink" title="3.8 经验适用范围"></a>3.8 经验适用范围</h3><p>表中两次重构耗时保留为个人案例，不构成对方法效率的普遍证明。测试期注释旧代码是当时的比对手段，也可通过Git diff、历史版本和对照用例保留证据；正式代码应及时清理重复实现。重构应保持行为，日志字段改名等契约变更另行验证，分支选择也需遵守仓库发布流程。</p>
+<h2 id="4-参考资料"><a href="#4-参考资料" class="headerlink" title="4 参考资料"></a>4 参考资料</h2><ol>
+<li><a target="_blank" rel="noopener" href="https://refactoring.com/">重构定义</a></li>
+</ol>
+</div><!--!--></article></div><!--!--><nav class="post-navigation mt-4 level is-mobile"><div class="level-start"><a class="article-nav-prev level level-item link-muted" href="/2019/12/03/%E7%AC%AC%E4%B8%89%E6%96%B9%E7%BB%84%E4%BB%B6%E9%9A%94%E7%A6%BB%EF%BC%9A%E8%96%84%E9%80%82%E9%85%8D%E5%B1%82%E4%B8%8E%E4%BE%9D%E8%B5%96%E5%89%A5%E7%A6%BB/"><i class="level-item fas fa-chevron-left"></i><span class="level-item">第三方组件隔离：薄适配层与依赖剥离</span></a></div><div class="level-end"><a class="article-nav-next level level-item link-muted" href="/2019/11/11/%E5%BC%82%E5%B8%B8%E7%AD%96%E7%95%A5%EF%BC%9A%E8%BE%85%E5%8A%A9%E6%A8%A1%E5%9D%97%E5%AE%B9%E9%94%99%E4%B8%8E%E5%85%B3%E9%94%AE%E9%93%BE%E8%B7%AF%E5%A4%B1%E8%B4%A5/"><span class="level-item">异常策略：辅助模块容错与关键链路失败</span><i class="level-item fas fa-chevron-right"></i></a></div></nav><div class="card" id="comments"><div class="card-content"><h3 class="title is-5">评论</h3><script src="https://giscus.app/client.js" repo="kivihub/kivihub-blog" data-repo="kivihub/kivihub-blog" data-repo-id="MDEwOlJlcG9zaXRvcnkzMjk3MjM2NDk=" data-category-id="DIC_kwDOE6cvAc4CmtLD" data-category="Announcements" data-mapping="pathname" data-strict="0" data-reactions-enabled="0" data-emit-metadata="0" data-input-position="top" data-theme="noborder_light" data-lang="zh-CN" data-loading="lazy" crossorigin="anonymous" async></script></div></div></div><div class="column column-left is-4-tablet is-4-desktop is-4-widescreen  order-1 is-sticky"><div class="card widget" id="toc" data-type="toc"><div class="card-content"><div class="menu"><h3 class="menu-label">目录</h3><ul class="menu-list"><li><a class="level is-mobile" href="#1-抽象时机"><span class="level-left"><span class="level-item">1 抽象时机</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-1-可预见抽象时，尽早抽象"><span class="level-left"><span class="level-item">1.1 可预见抽象时，尽早抽象</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-1-1-优点："><span class="level-left"><span class="level-item">1.1.1 优点：</span></span></a></li><li><a class="level is-mobile" href="#1-1-2-难点："><span class="level-left"><span class="level-item">1.1.2 难点：</span></span></a></li></ul></li><li><a class="level is-mobile" href="#1-2-不可预见抽象时，选择持续重构"><span class="level-left"><span class="level-item">1.2 不可预见抽象时，选择持续重构</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-2-1-优点："><span class="level-left"><span class="level-item">1.2.1 优点：</span></span></a></li><li><a class="level is-mobile" href="#1-2-2-缺点："><span class="level-left"><span class="level-item">1.2.2 缺点：</span></span></a></li></ul></li><li><a class="level is-mobile" href="#1-3-有意识提高抽象能力"><span class="level-left"><span class="level-item">1.3 有意识提高抽象能力</span></span></a></li></ul></li><li><a class="level is-mobile" href="#2-变更信息与范围"><span class="level-left"><span class="level-item">2 变更信息与范围</span></span></a></li><li><a class="level is-mobile" href="#3-日志框架重构经验"><span class="level-left"><span class="level-item">3 日志框架重构经验</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#3-8-经验适用范围"><span class="level-left"><span class="level-item">3.8 经验适用范围</span></span></a></li></ul></li><li><a class="level is-mobile" href="#4-参考资料"><span class="level-left"><span class="level-item">4 参考资料</span></span></a></li></ul></div></div><script src="/js/toc.js" defer></script></div></div><!--!--></div></div></section><footer class="footer"><div class="container"><div class="level"><div class="level-start"><a class="footer-logo is-block mb-2" href="/">Kivi&#039;s Blog</a><p class="is-size-7"><span>&copy; 2026 Kivi</span>  Powered by <a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> &amp; <a href="https://github.com/ppoffice/hexo-theme-icarus" target="_blank" rel="noopener">Icarus</a><br><span id="busuanzi_container_site_uv">共<span id="busuanzi_value_site_uv">0</span>个访客</span></p><p class="is-size-7">非学无以广才，非志无以成学</p></div><div class="level-end"><div class="field has-addons"><p class="control"><a class="button is-transparent is-large" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a></p></div></div></div></div></footer><script src="https://cdn.jsdelivr.net/npm/jquery@3.3.1/dist/jquery.min.js"></script><script src="https://cdn.jsdelivr.net/npm/moment@2.22.2/min/moment-with-locales.min.js"></script><script src="https://cdn.jsdelivr.net/npm/clipboard@2.0.4/dist/clipboard.min.js" defer></script><script>moment.locale("zh-cn");</script><script>var IcarusThemeSettings = {
+            article: {
+                highlight: {
+                    clipboard: true,
+                    fold: 'unfolded'
+                }
+            }
+        };</script><script data-pjax src="/js/column.js"></script><script src="/js/animation.js"></script><a id="back-to-top" title="回到顶端" href="javascript:;"><i class="fas fa-chevron-up"></i></a><script data-pjax src="/js/back_to_top.js" defer></script><!--!--><script src="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/js/lightgallery.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/js/jquery.justifiedGallery.min.js" defer></script><script>window.addEventListener("load", () => {
+            if (typeof $.fn.lightGallery === 'function') {
+                $('.article').lightGallery({ selector: '.gallery-item' });
+            }
+            if (typeof $.fn.justifiedGallery === 'function') {
+                if ($('.justified-gallery > p > .gallery-item').length) {
+                    $('.justified-gallery > p > .gallery-item').unwrap();
+                }
+                $('.justified-gallery').justifiedGallery();
+            }
+        });</script><script src="https://cdn.jsdelivr.net/npm/pjax@0.2.8/pjax.min.js"></script><script src="/js/pjax.js"></script><!--!--><!--!--><!--!--><script data-pjax src="/js/main.js" defer></script><div class="searchbox"><div class="searchbox-container"><div class="searchbox-header"><div class="searchbox-input-container"><input class="searchbox-input" type="text" placeholder="想要查找什么..."></div><a class="searchbox-close" href="javascript:;">×</a></div><div class="searchbox-body"></div></div></div><script data-pjax src="/js/insight.js" defer></script><script data-pjax>document.addEventListener('DOMContentLoaded', function () {
+            loadInsight({"contentUrl":"/content.json"}, {"hint":"想要查找什么...","untitled":"(无标题)","posts":"文章","pages":"页面","categories":"分类","tags":"标签"});
+        });</script></body></html>

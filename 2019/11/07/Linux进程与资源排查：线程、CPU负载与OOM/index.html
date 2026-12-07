@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><title>Kivi's Blog</title><link rel="manifest" href="/manifest.json"><meta name="application-name" content="Kivi&#039;s Blog"><meta name="msapplication-TileImage" content="/about/github.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kivi&#039;s Blog"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="先区分线程管理、操作系统调度和执行权限，再理解CPU使用率与平均负载，最后查看进程信息与OOM记录。原图、内核源码注释和排查命令保留。"><meta property="og:type" content="blog"><meta property="og:title" content="Linux进程与资源排查：线程、CPU负载与OOM"><meta property="og:url" content="https://kivihub.github.io/2019/11/07/Linux%E8%BF%9B%E7%A8%8B%E4%B8%8E%E8%B5%84%E6%BA%90%E6%8E%92%E6%9F%A5%EF%BC%9A%E7%BA%BF%E7%A8%8B%E3%80%81CPU%E8%B4%9F%E8%BD%BD%E4%B8%8EOOM/"><meta property="og:site_name" content="Kivi&#039;s Blog"><meta property="og:description" content="先区分线程管理、操作系统调度和执行权限，再理解CPU使用率与平均负载，最后查看进程信息与OOM记录。原图、内核源码注释和排查命令保留。"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="https://kivihub.github.io/thumbnail/Linux%E8%BF%9B%E7%A8%8B%E4%B8%8E%E8%B5%84%E6%BA%90%E6%8E%92%E6%9F%A5%EF%BC%9A%E7%BA%BF%E7%A8%8B%E3%80%81CPU%E8%B4%9F%E8%BD%BD%E4%B8%8EOOM/image-20210122114753854.png"><meta property="article:published_time" content="2019-11-07T05:34:00.000Z"><meta property="article:modified_time" content="2026-12-07T10:18:55.181Z"><meta property="article:author" content="Kivi"><meta property="article:tag" content="Blog"><meta property="twitter:card" content="summary"><meta property="twitter:image:src" content="https://kivihub.github.io/thumbnail/Linux%E8%BF%9B%E7%A8%8B%E4%B8%8E%E8%B5%84%E6%BA%90%E6%8E%92%E6%9F%A5%EF%BC%9A%E7%BA%BF%E7%A8%8B%E3%80%81CPU%E8%B4%9F%E8%BD%BD%E4%B8%8EOOM/image-20210122114753854.png"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://kivihub.github.io/2019/11/07/Linux%E8%BF%9B%E7%A8%8B%E4%B8%8E%E8%B5%84%E6%BA%90%E6%8E%92%E6%9F%A5%EF%BC%9A%E7%BA%BF%E7%A8%8B%E3%80%81CPU%E8%B4%9F%E8%BD%BD%E4%B8%8EOOM/"},"headline":"Linux进程与资源排查：线程、CPU负载与OOM","image":["https://kivihub.github.io/thumbnail/Linux%E8%BF%9B%E7%A8%8B%E4%B8%8E%E8%B5%84%E6%BA%90%E6%8E%92%E6%9F%A5%EF%BC%9A%E7%BA%BF%E7%A8%8B%E3%80%81CPU%E8%B4%9F%E8%BD%BD%E4%B8%8EOOM/image-20210122114753854.png"],"datePublished":"2019-11-07T05:34:00.000Z","dateModified":"2026-12-07T10:18:55.181Z","author":{"@type":"Person","name":"Kivi"},"publisher":{"@type":"Organization","name":"Kivi's Blog","logo":{"@type":"ImageObject"}},"description":"先区分线程管理、操作系统调度和执行权限，再理解CPU使用率与平均负载，最后查看进程信息与OOM记录。原图、内核源码注释和排查命令保留。"}</script><link rel="canonical" href="https://kivihub.github.io/2019/11/07/Linux%E8%BF%9B%E7%A8%8B%E4%B8%8E%E8%B5%84%E6%BA%90%E6%8E%92%E6%9F%A5%EF%BC%9A%E7%BA%BF%E7%A8%8B%E3%80%81CPU%E8%B4%9F%E8%BD%BD%E4%B8%8EOOM/"><link rel="icon" href="/about/github.png"><link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.0.0/css/all.css"><link data-pjax rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.7.0/styles/atom-one-light.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;600&amp;family=Source+Code+Pro"><link data-pjax rel="stylesheet" href="/css/default.css"><style>body>.footer,body>.navbar,body>.section{opacity:0}</style><!--!--><script src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" defer></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/css/lightgallery.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/css/justifiedGallery.min.css"><!--!--><style>.pace{-webkit-pointer-events:none;pointer-events:none;-webkit-user-select:none;-moz-user-select:none;user-select:none}.pace-inactive{display:none}.pace .pace-progress{background:#3273dc;position:fixed;z-index:2000;top:0;right:100%;width:100%;height:2px}</style><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><script>var _hmt = _hmt || [];
+        (function() {
+            var hm = document.createElement("script");
+            hm.src = "//hm.baidu.com/hm.js?18875f49bd2f905d572a26a7796c193b";
+            var s = document.getElementsByTagName("script")[0];
+            s.parentNode.insertBefore(hm, s);
+        })();</script><script src="https://www.googletagmanager.com/gtag/js?id=G-H16FQ6QJL5" async></script><script>window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+    
+        gtag('config', 'G-H16FQ6QJL5');</script><!-- hexo injector head_end start --><script>
+  (function () {
+      function switchTab() {
+          if (!location.hash) {
+            return;
+          }
+
+          const id = '#' + CSS.escape(location.hash.substring(1));
+          const $tabMenu = document.querySelector(`.tabs a[href="${id}"]`);
+          if (!$tabMenu) {
+            return;
+          }
+
+          const $tabMenuContainer = $tabMenu.parentElement.parentElement;
+          Array.from($tabMenuContainer.children).forEach($menu => $menu.classList.remove('is-active'));
+          Array.from($tabMenuContainer.querySelectorAll('a'))
+              .map($menu => document.getElementById($menu.getAttribute("href").substring(1)))
+              .forEach($content => $content.classList.add('is-hidden'));
+
+          if ($tabMenu) {
+              $tabMenu.parentElement.classList.add('is-active');
+          }
+          const $activeTab = document.querySelector(id);
+          if ($activeTab) {
+              $activeTab.classList.remove('is-hidden');
+          }
+      }
+      switchTab();
+      window.addEventListener('hashchange', switchTab, false);
+  })();
+  </script><!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head><body class="is-2-column"><nav class="navbar navbar-main"><div class="container navbar-container"><div class="navbar-brand justify-content-center"><a class="navbar-item navbar-logo" href="/">Kivi&#039;s Blog</a></div><div class="navbar-menu"><div class="navbar-start"><a class="navbar-item" href="/">首页</a><a class="navbar-item" href="/categories">分类</a><a class="navbar-item" href="/catalog">目录</a><a class="navbar-item" href="/about">留言板</a></div><div class="navbar-end"><a class="navbar-item" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a><a class="navbar-item is-hidden-tablet catalogue" title="目录" href="javascript:;"><i class="fas fa-list-ul"></i></a><a class="navbar-item search" title="搜索" href="javascript:;"><i class="fas fa-search"></i></a></div></div></div></nav><section class="section"><div class="container"><div class="columns"><div class="column order-2 column-main is-8-tablet is-8-desktop is-8-widescreen"><div class="card"><article class="card-content article" role="article"><div class="article-meta is-size-7 is-uppercase level is-mobile"><div class="level-left"><span class="level-item"><time dateTime="2019-11-07T05:34:00.000Z" title="11/7/2019, 1:34:00 PM">2019-11-07</time>发表</span><span class="level-item"><a class="link-muted" href="/categories/%E7%B3%BB%E7%BB%9F%E7%BD%91%E7%BB%9C%E4%B8%8E%E5%AE%89%E5%85%A8/">系统网络与安全</a><span> / </span><a class="link-muted" href="/categories/%E7%B3%BB%E7%BB%9F%E7%BD%91%E7%BB%9C%E4%B8%8E%E5%AE%89%E5%85%A8/Linux/">Linux</a></span><span class="level-item">19 分钟读完 (大约2863个字)</span><span class="level-item" id="busuanzi_container_page_pv"><span id="busuanzi_value_page_pv">0</span>次访问</span></div></div><h1 class="title is-3 is-size-4-mobile">Linux进程与资源排查：线程、CPU负载与OOM</h1><div class="content"><!-- date: 2019.11.07 13:34 -->
+
+<p>先区分线程管理、操作系统调度和执行权限，再理解CPU使用率与平均负载，最后查看进程信息与OOM记录。原图、内核源码注释和排查命令保留。</p>
+<p><a id="threads-and-modes"></a></p>
+<span id="more"></span>
+
+<h2 id="1-线程与执行权限"><a href="#1-线程与执行权限" class="headerlink" title="1 线程与执行权限"></a>1 线程与执行权限</h2><p>原记录日期：2019.11.07 13:34。</p>
+<blockquote>
+<p>Java编程的环境里涉及的两个有关User和Kernel有两个场景：<br>1）JVM与操作系统交互时，用户线程（User Level Thread）和内核线程（Kernel Level Thread）的映射关系；此处讨论线程管理与映射，不能仅凭JVM创建线程就认定它属于纯用户级线程。<br>2）Java程序执行过程中，权限在用户态（User Mode）和内核态（Kernel Mode）切换。</p>
+</blockquote>
+<h3 id="1-1-User-Level-Thread与Kernel-Level-Thread"><a href="#1-1-User-Level-Thread与Kernel-Level-Thread" class="headerlink" title="1.1 User Level Thread与Kernel Level Thread"></a>1.1 User Level Thread与Kernel Level Thread</h3><ul>
+<li><p>用户线程由应用来管理线程的创建、销毁，而内核线程由操作系统来管理；</p>
+</li>
+<li><p>用户线程处于应用内部，由应用自己来管理。早期Green Threads属于用户级线程实现；现代HotSpot的平台线程通常与操作系统线程一对一映射，虚拟线程则由JVM调度到载体线程。</p>
+</li>
+<li><p>这里的内核级线程指由操作系统调度的执行实体，不等同于只执行内核代码的Linux内核线程。</p>
+</li>
+<li><p>用户的线程需要映射到操作系统的内核线程上，即把操作委托给操作系统线程来执行指令。</p>
+</li>
+<li><p>用户线程和内核线程的映射模式有：<code>多对多模式</code>，<code>多对一模式</code>，<code>一对一模式</code>。</p>
+</li>
+</ul>
+<h3 id="1-2-User-Mode与Kernel-Mode"><a href="#1-2-User-Mode与Kernel-Mode" class="headerlink" title="1.2 User Mode与Kernel Mode"></a>1.2 User Mode与Kernel Mode</h3><ul>
+<li><p>操作系统为了进行资源保护，才划分了用户态和内核态。关键资源只能由内核态的权限才能访问，这样可以保护系统的关键数据不被破坏，使系统可以正常运行。</p>
+</li>
+<li><p>JVM在运行时可以通过系统调用等方式转为内核态。</p>
+</li>
+</ul>
+<h3 id="1-3-概念聚合场景"><a href="#1-3-概念聚合场景" class="headerlink" title="1.3 概念聚合场景"></a>1.3 概念聚合场景</h3><p>以JVM平台线程为例，它通常映射到操作系统线程。该线程在执行程序中的一个系统调用指令时，触发了<code>用户态</code>到<code>内核态</code>的权限切换，以此来访问系统的关键资源。</p>
+<p><a id="cpu-and-load"></a></p>
+<h2 id="2-CPU使用率与平均负载"><a href="#2-CPU使用率与平均负载" class="headerlink" title="2 CPU使用率与平均负载"></a>2 CPU使用率与平均负载</h2><h3 id="2-1-Linux线程生命周期"><a href="#2-1-Linux线程生命周期" class="headerlink" title="2.1 Linux线程生命周期"></a>2.1 Linux线程生命周期</h3><p><img src="/2019/11/07/Linux%E8%BF%9B%E7%A8%8B%E4%B8%8E%E8%B5%84%E6%BA%90%E6%8E%92%E6%9F%A5%EF%BC%9A%E7%BA%BF%E7%A8%8B%E3%80%81CPU%E8%B4%9F%E8%BD%BD%E4%B8%8EOOM/pic/image-20210122114753854.png" alt="来源：https:&#x2F;&#x2F;swapanroy.wordpress.com&#x2F;about&#x2F;"></p>
+<h3 id="2-2-CPU使用率"><a href="#2-2-CPU使用率" class="headerlink" title="2.2 CPU使用率"></a>2.2 CPU使用率</h3><p>CPU使用率描述采样时间内CPU忙碌的比例；平均负载是活跃任务数的指数衰减平均，两者不能直接换算。观察负载时应结合CPU核数、任务状态和IO等待。</p>
+<p><img src="/2019/11/07/Linux%E8%BF%9B%E7%A8%8B%E4%B8%8E%E8%B5%84%E6%BA%90%E6%8E%92%E6%9F%A5%EF%BC%9A%E7%BA%BF%E7%A8%8B%E3%80%81CPU%E8%B4%9F%E8%BD%BD%E4%B8%8EOOM/pic/image-20210122160458169.png" alt="image-20210122160458169"></p>
+<h3 id="2-3-当前负载-活跃任务数"><a href="#2-3-当前负载-活跃任务数" class="headerlink" title="2.3 当前负载 - 活跃任务数"></a>2.3 当前负载 - 活跃任务数</h3><h4 id="2-3-1-负载-维基"><a href="#2-3-1-负载-维基" class="headerlink" title="2.3.1 负载 - 维基"></a>2.3.1 负载 - 维基</h4><blockquote>
+<p>An idle computer has a load number of 0 (the idle process isn’t counted). Each process using or waiting for CPU (the <em>ready queue</em> or run queue) increments the load number by 1. Each process that terminates decrements it by 1. Most UNIX systems count only processes in the <em>running</em> (on CPU) or <em>runnable</em> (waiting for CPU) states. However, Linux also includes processes in uninterruptible sleep states (usually waiting for disk activity), which can lead to markedly different results if many processes remain blocked in I&#x2F;O due to a busy or stalled I&#x2F;O system.</p>
+<p>This, for example, includes processes blocking due to an NFS server failure or too slow media (e.g., USB 1.x storage devices). Such circumstances can result in an elevated load average which does not reflect an actual increase in CPU use (but still gives an idea of how long users have to wait).</p>
+</blockquote>
+<p>一个空闲的电脑的负载是0（空闲进程不被统计）。每个正在使用或等待使用CPU的进程（处于就绪队列或运行队列）都会使负载加1。而随着进程结束，则会使负载减1。大部分UNIX系统只计算了这两种状态。但是Linux还统计了不可中断的睡眠态（通常在等待磁盘活动）进程，如果许多进程由于I&#x2F;O系统繁忙或停止而在I&#x2F;O中保持阻塞状态，则会导致明显不同的结果。</p>
+<p>例如，这包括由于NFS服务器故障或介质（例如USB 1.x存储设备）太慢而导致的进程阻塞。这种情况可能会导致平均负载增加，而这并不反映CPU使用的实际增加（但仍然给出了用户必须等待多长时间的想法）。</p>
+<h4 id="2-3-2-不可中断的睡眠态-维基"><a href="#2-3-2-不可中断的睡眠态-维基" class="headerlink" title="2.3.2 不可中断的睡眠态 - 维基"></a>2.3.2 不可中断的睡眠态 - 维基</h4><blockquote>
+<p>An uninterruptible sleep state is a sleep state that won’t handle a signal right away. It will wake only as a result of a waited-upon resource becoming available or after a time-out occurs during that wait (if specified when put to sleep). It is mostly used by device drivers waiting for disk or network IO (input&#x2F;output). When the process is sleeping uninterruptibly, signals accumulated during the sleep will be noticed when the process returns from the system call or trap.</p>
+<p>In Unix-like systems the command ‘<code>ps -l</code>‘ uses code “<code>D</code>“ for the uninterruptible sleep state of a process. Such processes cannot be killed even with <code>SIGKILL</code> and the only non-sophisticated way to get rid of them is to reboot the system.</p>
+</blockquote>
+<p>不可中断的睡眠状态是指不能立即处理信号的睡眠状态。它只会在等待的资源变为可用时或在等待期间发生超时（如果在进入睡眠时指定）后唤醒。它主要由等待磁盘或网络IO（输入&#x2F;输出）的设备驱动程序使用。当进程处于不可中断的睡眠状态时，当进程从系统调用或调用返回时，将注意到在睡眠过程中积累的信号陷阱。</p>
+<p>在类似Unix的系统中，<code>ps -l</code>使用D表示不可中断睡眠。处于这种等待中的任务不能立即处理SIGKILL；等待解除后才可能处理待决信号。恢复所等待的资源也是排查方向，不能概括为只能重启。</p>
+<h4 id="2-3-3-总结"><a href="#2-3-3-总结" class="headerlink" title="2.3.3 总结"></a>2.3.3 总结</h4><p>下面是原文的概念示意代码，用来表达正在运行、可运行和不可中断睡眠任务共同贡献负载。Linux实际实现使用nr_running与nr_uninterruptible，不能把ready_queue和run_queue理解成两个必然不重叠的内核队列：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">active_tasks = ready_queue.length + run_queue.length + uninterruptible_sleep_state.length</span><br></pre></td></tr></table></figure>
+
+<h3 id="2-4-平均负载-指数平滑法"><a href="#2-4-平均负载-指数平滑法" class="headerlink" title="2.4 平均负载 - 指数平滑法"></a>2.4 平均负载 - 指数平滑法</h3><blockquote>
+<p>很多电力公司用它来预测电力负载。</p>
+</blockquote>
+<p><img src="/2019/11/07/Linux%E8%BF%9B%E7%A8%8B%E4%B8%8E%E8%B5%84%E6%BA%90%E6%8E%92%E6%9F%A5%EF%BC%9A%E7%BA%BF%E7%A8%8B%E3%80%81CPU%E8%B4%9F%E8%BD%BD%E4%B8%8EOOM/pic/image-20210122115338963.png" alt="image-20210122115338963"></p>
+<h3 id="2-5-指数平滑法-MBA智库百科"><a href="#2-5-指数平滑法-MBA智库百科" class="headerlink" title="2.5 指数平滑法 - MBA智库百科"></a>2.5 指数平滑法 - MBA智库百科</h3><blockquote>
+<p>指数平滑法是布朗(Robert G..Brown)所提出，布朗(Robert G..Brown)认为时间序列的态势具有稳定性或规则性，所以时间序列可被合理地顺势推延；他认为最近的过去态势，在某种程度上会持续到最近的未来，所以将较大的权数放在最近的资料。</p>
+<p>　　指数平滑法是生产预测中常用的一种方法。也用于中短期经济发展趋势预测，所有预测方法中，指数平滑是用得最多的一种。简单的全期平均法是对时间数列的过去数据一个不漏地全部加以同等利用；移动平均法则不考虑较远期的数据，并在加权移动平均法中给予近期资料更大的权重；而指数平滑法则兼容了全期平均和移动平均所长，不舍弃过去的数据，但是仅给予逐渐减弱的影响程度，即随着数据的远离，赋予逐渐收敛为零的权数。</p>
+<p>　　也就是说指数平滑法是在移动平均法基础上发展起来的一种时间序列分析预测法，它是通过计算指数平滑值，配合一定的时间序列预测模型对现象的未来进行预测。其原理是任一期的指数平滑值都是本期实际观察值与前一期指数平滑值的加权平均。</p>
+</blockquote>
+<h4 id="2-5-1-Linux负载源码注释"><a href="#2-5-1-Linux负载源码注释" class="headerlink" title="2.5.1 Linux负载源码注释"></a>2.5.1 Linux负载源码注释</h4><p>来源：<em>linux&#x2F;kernel&#x2F;sched&#x2F;loadavg.c</em>  <a target="_blank" rel="noopener" href="https://github.com/torvalds/linux/blob/master/kernel/sched/loadavg.c">Github源码</a>  <a href="../../../src/main/c/kernel/sched/loadavg.c">本仓库副本</a></p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">/**</span></span><br><span class="line"><span class="comment"> * The global load average is an exponentially decaying average of nr_running +</span></span><br><span class="line"><span class="comment"> * nr_uninterruptible.</span></span><br><span class="line"><span class="comment"> *</span></span><br><span class="line"><span class="comment"> * Once every LOAD_FREQ:</span></span><br><span class="line"><span class="comment"> *</span></span><br><span class="line"><span class="comment"> *   nr_active = 0;</span></span><br><span class="line"><span class="comment"> *   for_each_possible_cpu(cpu)</span></span><br><span class="line"><span class="comment"> *     nr_active += cpu_of(cpu)-&gt;nr_running + cpu_of(cpu)-&gt;nr_uninterruptible;</span></span><br><span class="line"><span class="comment"> *</span></span><br><span class="line"><span class="comment"> *   avenrun[n] = avenrun[0] * exp_n + nr_active * (1 - exp_n)</span></span><br><span class="line"><span class="comment"> */</span></span><br></pre></td></tr></table></figure>
+
+
+
+<p><a id="process-information"></a></p>
+<h2 id="3-进程环境与启动参数"><a href="#3-进程环境与启动参数" class="headerlink" title="3 进程环境与启动参数"></a>3 进程环境与启动参数</h2><h3 id="3-1-进程运行信息"><a href="#3-1-进程运行信息" class="headerlink" title="3.1 进程运行信息"></a>3.1 进程运行信息</h3><h4 id="3-1-1-进程运行时变量"><a href="#3-1-1-进程运行时变量" class="headerlink" title="3.1.1 进程运行时变量"></a>3.1.1 进程运行时变量</h4><p>进程环境变量有时候与操作系统的环境变量不同，例如其会在其启动脚本里定义一些变量<code>export &#123;var&#125;=&#123;value&#125;</code>。<br>此时可以通过如下命令查看进程的真实环境变量：</p>
+<ul>
+<li><p><code>cat /proc/&#123;pid&#125;/environ</code></p>
+</li>
+<li><p><code>ps eww &#123;pid&#125;</code></p>
+</li>
+</ul>
+<h4 id="3-1-2-进程命令行"><a href="#3-1-2-进程命令行" class="headerlink" title="3.1.2 进程命令行"></a>3.1.2 进程命令行</h4><p>查看进程启动的命令行：<code>cat /proc/&#123;pid&#125;/cmdline</code></p>
+<p>&#x2F;proc中的environ与cmdline以NUL分隔条目，可使用<code>tr &#39;\0&#39; &#39;\n&#39; &lt; /proc/&#123;pid&#125;/environ</code>和<code>tr &#39;\0&#39; &#39; &#39; &lt; /proc/&#123;pid&#125;/cmdline</code>便于阅读。访问受权限限制；environ通常反映启动环境，不能假定它完整反映进程运行中所有环境修改。</p>
+<p><a id="oom-killer"></a></p>
+<h2 id="4-OOM与内核日志"><a href="#4-OOM与内核日志" class="headerlink" title="4 OOM与内核日志"></a>4 OOM与内核日志</h2><h4 id="4-1-OOM-Killer"><a href="#4-1-OOM-Killer" class="headerlink" title="4.1 OOM Killer"></a>4.1 OOM Killer</h4><h3 id="4-2-什么是OOM-Killer"><a href="#4-2-什么是OOM-Killer" class="headerlink" title="4.2 什么是OOM Killer"></a>4.2 什么是OOM Killer</h3><p>程序运行的空间局部性决定一段时间内执行的代码段比较集中，任何时候并不需要加载所有数据到物理内存。<br>操作系统把进程所需的内存空间按页进行管理&#x2F;加载，通过虚拟页和物理页的映射可以实现：</p>
+<ul>
+<li><p>同时运行多个程序，他们各自拥有独立的虚拟内存地址。</p>
+</li>
+<li><p>单个程序可以只加载当前用到的数据到物理内存。</p>
+</li>
+</ul>
+<h3 id="4-3-什么时候触发"><a href="#4-3-什么时候触发" class="headerlink" title="4.3 什么时候触发"></a>4.3 什么时候触发</h3><p>当内存分配无法在适用的限制内满足，且回收等机制未能解决压力时，Linux可能进入OOM处理。全局OOM与memory cgroup限制触发的OOM需要分别判断；虚拟地址空间总量大于物理内存并不必然触发OOM。</p>
+<p>内核从可选任务中按OOM评分等条件选择受害者，oom_score_adj会影响选择。可通过<code>cat /proc/&#123;pid&#125;/oom_score</code>与<code>cat /proc/&#123;pid&#125;/oom_score_adj</code>观察相关值。OOM通常会留下内核日志，但日志可见性受权限、系统日志配置与保留时间影响。</p>
+<h3 id="4-4-相关日志"><a href="#4-4-相关日志" class="headerlink" title="4.4 相关日志"></a>4.4 相关日志</h3><ol>
+<li><p><code>grep kill /var/log/messages</code></p>
+</li>
+<li><p><code>dmesg -T | grep -i kill</code></p>
+</li>
+</ol>
+<h2 id="5-参考资料"><a href="#5-参考资料" class="headerlink" title="5 参考资料"></a>5 参考资料</h2><ol>
+<li><a target="_blank" rel="noopener" href="https://stackoverflow.com/a/556411">stackoverflow: 用户态和内核态</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.tutorialspoint.com/operating_system/os_multi_threading.htm">用户线程和内核线程</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.oracle.com/cd/E19620-01/805-4031/6j3qv1oej/index.html">Multithreading Models</a></li>
+<li><a target="_blank" rel="noopener" href="https://blog.csdn.net/qq_42022528/article/details/87860311">用户态和内核态的区别</a></li>
+<li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Green_threads">wiki: Green_threads</a></li>
+<li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Process_states">Process_states</a></li>
+<li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Sleep_(system_call)#Uninterruptible_sleep">Uninterruptible_sleep (ps的D状态)</a></li>
+<li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Run_queue">run queue</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.sohu.com/a/334948096_262549">深度好文：全面解析 Linux Load</a></li>
+<li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Load_(computing)">维基 CPU Load</a></li>
+<li><a target="_blank" rel="noopener" href="https://wiki.mbalib.com/wiki/%E6%8C%87%E6%95%B0%E5%B9%B3%E6%BB%91%E6%B3%95">指数平滑法 MBA智库百科</a></li>
+<li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Exponential_smoothing">维基 Exponential_smoothing</a></li>
+<li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Moving_average#Exponential_moving_average">维基 Exponential_moving_average</a></li>
+<li><a target="_blank" rel="noopener" href="http://senlinzhan.github.io/2017/07/03/oom-killer/">Linux 的 OOM Killer 机制分析</a></li>
+<li><a target="_blank" rel="noopener" href="https://haydenjames.io/how-to-diagnose-oom-errors-on-linux-systems/">how-to-diagnose-oom-errors-on-linux-systems</a></li>
+<li><a target="_blank" rel="noopener" href="https://man7.org/linux/man-pages/man1/dmesg.1.html">man-page&#x2F;dmesg</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.kernel.org/admin-guide/mm/concepts.html">Linux OOM概念</a></li>
+</ol>
+</div><!--!--></article></div><!--!--><nav class="post-navigation mt-4 level is-mobile"><div class="level-start"><a class="article-nav-prev level level-item link-muted" href="/2019/11/08/ThreadLocal%EF%BC%9A%E7%BA%BF%E7%A8%8B%E9%9A%94%E7%A6%BB%E3%80%81%E5%B7%A5%E5%8E%82%E8%AF%AF%E7%94%A8%E4%B8%8E%E5%86%85%E5%AD%98%E6%B3%84%E6%BC%8F/"><i class="level-item fas fa-chevron-left"></i><span class="level-item">ThreadLocal：线程隔离、工厂误用与内存泄漏</span></a></div><div class="level-end"><a class="article-nav-next level level-item link-muted" href="/2019/10/30/Map%E7%9A%84%E5%AE%9E%E7%8E%B0%E4%B8%8E%E5%85%B1%E4%BA%AB%E9%9B%86%E5%90%88%E8%BE%B9%E7%95%8C/"><span class="level-item">Map的实现与共享集合边界</span><i class="level-item fas fa-chevron-right"></i></a></div></nav><div class="card" id="comments"><div class="card-content"><h3 class="title is-5">评论</h3><script src="https://giscus.app/client.js" repo="kivihub/kivihub-blog" data-repo="kivihub/kivihub-blog" data-repo-id="MDEwOlJlcG9zaXRvcnkzMjk3MjM2NDk=" data-category-id="DIC_kwDOE6cvAc4CmtLD" data-category="Announcements" data-mapping="pathname" data-strict="0" data-reactions-enabled="0" data-emit-metadata="0" data-input-position="top" data-theme="noborder_light" data-lang="zh-CN" data-loading="lazy" crossorigin="anonymous" async></script></div></div></div><div class="column column-left is-4-tablet is-4-desktop is-4-widescreen  order-1 is-sticky"><div class="card widget" id="toc" data-type="toc"><div class="card-content"><div class="menu"><h3 class="menu-label">目录</h3><ul class="menu-list"><li><a class="level is-mobile" href="#1-线程与执行权限"><span class="level-left"><span class="level-item">1 线程与执行权限</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#1-1-User-Level-Thread与Kernel-Level-Thread"><span class="level-left"><span class="level-item">1.1 User Level Thread与Kernel Level Thread</span></span></a></li><li><a class="level is-mobile" href="#1-2-User-Mode与Kernel-Mode"><span class="level-left"><span class="level-item">1.2 User Mode与Kernel Mode</span></span></a></li><li><a class="level is-mobile" href="#1-3-概念聚合场景"><span class="level-left"><span class="level-item">1.3 概念聚合场景</span></span></a></li></ul></li><li><a class="level is-mobile" href="#2-CPU使用率与平均负载"><span class="level-left"><span class="level-item">2 CPU使用率与平均负载</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#2-1-Linux线程生命周期"><span class="level-left"><span class="level-item">2.1 Linux线程生命周期</span></span></a></li><li><a class="level is-mobile" href="#2-2-CPU使用率"><span class="level-left"><span class="level-item">2.2 CPU使用率</span></span></a></li><li><a class="level is-mobile" href="#2-3-当前负载-活跃任务数"><span class="level-left"><span class="level-item">2.3 当前负载 - 活跃任务数</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#2-3-1-负载-维基"><span class="level-left"><span class="level-item">2.3.1 负载 - 维基</span></span></a></li><li><a class="level is-mobile" href="#2-3-2-不可中断的睡眠态-维基"><span class="level-left"><span class="level-item">2.3.2 不可中断的睡眠态 - 维基</span></span></a></li><li><a class="level is-mobile" href="#2-3-3-总结"><span class="level-left"><span class="level-item">2.3.3 总结</span></span></a></li></ul></li><li><a class="level is-mobile" href="#2-4-平均负载-指数平滑法"><span class="level-left"><span class="level-item">2.4 平均负载 - 指数平滑法</span></span></a></li><li><a class="level is-mobile" href="#2-5-指数平滑法-MBA智库百科"><span class="level-left"><span class="level-item">2.5 指数平滑法 - MBA智库百科</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#2-5-1-Linux负载源码注释"><span class="level-left"><span class="level-item">2.5.1 Linux负载源码注释</span></span></a></li></ul></li></ul></li><li><a class="level is-mobile" href="#3-进程环境与启动参数"><span class="level-left"><span class="level-item">3 进程环境与启动参数</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#3-1-进程运行信息"><span class="level-left"><span class="level-item">3.1 进程运行信息</span></span></a><ul class="menu-list"><li><a class="level is-mobile" href="#3-1-1-进程运行时变量"><span class="level-left"><span class="level-item">3.1.1 进程运行时变量</span></span></a></li><li><a class="level is-mobile" href="#3-1-2-进程命令行"><span class="level-left"><span class="level-item">3.1.2 进程命令行</span></span></a></li></ul></li></ul></li><li><a class="level is-mobile" href="#4-OOM与内核日志"><span class="level-left"><span class="level-item">4 OOM与内核日志</span></span></a><ul class="menu-list"><ul class="menu-list"><li><a class="level is-mobile" href="#4-1-OOM-Killer"><span class="level-left"><span class="level-item">4.1 OOM Killer</span></span></a></li></ul><li><a class="level is-mobile" href="#4-2-什么是OOM-Killer"><span class="level-left"><span class="level-item">4.2 什么是OOM Killer</span></span></a></li><li><a class="level is-mobile" href="#4-3-什么时候触发"><span class="level-left"><span class="level-item">4.3 什么时候触发</span></span></a></li><li><a class="level is-mobile" href="#4-4-相关日志"><span class="level-left"><span class="level-item">4.4 相关日志</span></span></a></li></ul></li><li><a class="level is-mobile" href="#5-参考资料"><span class="level-left"><span class="level-item">5 参考资料</span></span></a></li></ul></div></div><script src="/js/toc.js" defer></script></div></div><!--!--></div></div></section><footer class="footer"><div class="container"><div class="level"><div class="level-start"><a class="footer-logo is-block mb-2" href="/">Kivi&#039;s Blog</a><p class="is-size-7"><span>&copy; 2026 Kivi</span>  Powered by <a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> &amp; <a href="https://github.com/ppoffice/hexo-theme-icarus" target="_blank" rel="noopener">Icarus</a><br><span id="busuanzi_container_site_uv">共<span id="busuanzi_value_site_uv">0</span>个访客</span></p><p class="is-size-7">非学无以广才，非志无以成学</p></div><div class="level-end"><div class="field has-addons"><p class="control"><a class="button is-transparent is-large" target="_blank" rel="noopener" title="GitHub" href="https://github.com/kivihub/kivihub-blog"><i class="fab fa-github"></i></a></p></div></div></div></div></footer><script src="https://cdn.jsdelivr.net/npm/jquery@3.3.1/dist/jquery.min.js"></script><script src="https://cdn.jsdelivr.net/npm/moment@2.22.2/min/moment-with-locales.min.js"></script><script src="https://cdn.jsdelivr.net/npm/clipboard@2.0.4/dist/clipboard.min.js" defer></script><script>moment.locale("zh-cn");</script><script>var IcarusThemeSettings = {
+            article: {
+                highlight: {
+                    clipboard: true,
+                    fold: 'unfolded'
+                }
+            }
+        };</script><script data-pjax src="/js/column.js"></script><script src="/js/animation.js"></script><a id="back-to-top" title="回到顶端" href="javascript:;"><i class="fas fa-chevron-up"></i></a><script data-pjax src="/js/back_to_top.js" defer></script><!--!--><script src="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/js/lightgallery.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/js/jquery.justifiedGallery.min.js" defer></script><script>window.addEventListener("load", () => {
+            if (typeof $.fn.lightGallery === 'function') {
+                $('.article').lightGallery({ selector: '.gallery-item' });
+            }
+            if (typeof $.fn.justifiedGallery === 'function') {
+                if ($('.justified-gallery > p > .gallery-item').length) {
+                    $('.justified-gallery > p > .gallery-item').unwrap();
+                }
+                $('.justified-gallery').justifiedGallery();
+            }
+        });</script><script src="https://cdn.jsdelivr.net/npm/pjax@0.2.8/pjax.min.js"></script><script src="/js/pjax.js"></script><!--!--><!--!--><!--!--><script data-pjax src="/js/main.js" defer></script><div class="searchbox"><div class="searchbox-container"><div class="searchbox-header"><div class="searchbox-input-container"><input class="searchbox-input" type="text" placeholder="想要查找什么..."></div><a class="searchbox-close" href="javascript:;">×</a></div><div class="searchbox-body"></div></div></div><script data-pjax src="/js/insight.js" defer></script><script data-pjax>document.addEventListener('DOMContentLoaded', function () {
+            loadInsight({"contentUrl":"/content.json"}, {"hint":"想要查找什么...","untitled":"(无标题)","posts":"文章","pages":"页面","categories":"分类","tags":"标签"});
+        });</script></body></html>
